@@ -46,6 +46,24 @@ export function bindView(root, p) {
   form.onsubmit = e => { e.preventDefault(); F.toast("هذه معاينة، لا يُرسل الطلب"); };
   update();
 }
+
+// إشعار صاحب المتجر عبر Worker. لا نوقف تأكيد الطلب إذا تعذر الإشعار.
+async function notifySeller(orderId) {
+  try {
+    const configResponse = await fetch("config.json", { cache: "no-store" });
+    if (!configResponse.ok) throw new Error("تعذر تحميل config.json");
+    const { notifyUrl } = await configResponse.json();
+    if (!notifyUrl) return;
+    const response = await fetch(`${notifyUrl.replace(/\/$/, "")}/notify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderId }),
+      keepalive: true
+    });
+    if (!response.ok) console.warn("Telegram notification failed:", response.status, await response.text());
+  } catch (error) { console.warn("Telegram notification error:", error); }
+}
+
 export async function publicPage(slug) {
   app.innerHTML = "<p>جارٍ التحميل…</p>";
   let id, p;
@@ -61,8 +79,10 @@ export async function publicPage(slug) {
     if (website) return;
     for (const k in d) d[k] = d[k].trim();
     const quantity = Number(d.quantity), shippingFee = feeFor(p, d.wilaya);
-    await F.addDoc(F.collection(db, "orders"), { ...d, color: d.color || "", size: d.size || "", quantity, shippingFee,
+    const order = await F.addDoc(F.collection(db, "orders"), { ...d, color: d.color || "", size: d.size || "", quantity, shippingFee,
       total: p.price * quantity + shippingFee, pageId: id, ownerUid: p.ownerUid, status: "new", createdAt: F.serverTimestamp() });
+    // أرسل إشعار تيليغرام بعد حفظ الطلب؛ فشل الإشعار لا يلغي الطلب.
+    notifySeller(order.id);
     form.outerHTML = '<p class="box text-teal-800 font-extrabold">وصلنا طلبك. سنتصل بك لتأكيده.</p>';
   });
 }

@@ -32,13 +32,16 @@ async function notify(env, orderId) {
   const chat = val((await get(`users/${o.ownerUid}`))?.fields?.telegramChatId);
   if (!chat) return;
   const product = val((await get(`pages/${o.pageId}`))?.fields?.productName) || "";
-  const mark = await fetch(`${base}/orders/${orderId}?updateMask.fieldPaths=notified&currentDocument.updateTime=${encodeURIComponent(doc.updateTime)}`,
-    { method: "PATCH", headers, body: JSON.stringify({ fields: { notified: { booleanValue: true } } }) });
-  if (!mark.ok) return;
-  await telegram(env, "sendMessage", { chat_id: chat, text:
+  const sent = await telegram(env, "sendMessage", { chat_id: chat, text:
     `🛒 طلب جديد\n${product} × ${o.quantity} ${o.color || ""} ${o.size || ""}\n` +
     `${o.customerFirstName} ${o.customerLastName}\n📞 ${o.phone}\n📍 ${o.wilaya}، ${o.commune}، ${o.address}\n` +
     `💰 المجموع: ${o.total} (التوصيل ${o.shippingFee})\n${o.notes || ""}` });
+  const telegramResult = await sent.json().catch(() => ({}));
+  // لا نسجل الطلب كمُبلّغ عنه إلا بعد تأكيد Telegram نجاح الإرسال.
+  if (!sent.ok || !telegramResult.ok) throw new Error(`Telegram sendMessage failed: ${JSON.stringify(telegramResult)}`);
+  const mark = await fetch(`${base}/orders/${orderId}?updateMask.fieldPaths=notified&currentDocument.updateTime=${encodeURIComponent(doc.updateTime)}`,
+    { method: "PATCH", headers, body: JSON.stringify({ fields: { notified: { booleanValue: true } } }) });
+  if (!mark.ok) throw new Error(`Could not mark order notified: ${mark.status}`);
 }
 export default {
   async fetch(request, env) {
@@ -55,8 +58,13 @@ export default {
       return new Response("ok");
     }
     if (url.pathname === "/notify" && /^[A-Za-z0-9]{10,40}$/.test(body.orderId || "")) {
-      await notify(env, body.orderId);
-      return new Response("ok", { headers: { "Access-Control-Allow-Origin": "*" } });
+      try {
+        await notify(env, body.orderId);
+        return new Response(JSON.stringify({ ok: true }), { headers: { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json" } });
+      } catch (error) {
+        console.error("Order notification failed:", error);
+        return new Response(JSON.stringify({ ok: false, error: "notification_failed" }), { status: 502, headers: { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json" } });
+      }
     }
     return new Response("Not found", { status: 404 });
   }

@@ -1,0 +1,8 @@
+Sellvia DZ Premium UI refresh
+
+- Updated the visual system in index.html (responsive layout, typography, buttons, forms, cards, product presentation).
+- Redesigned the public landing page with a premium hero and feature sections.
+- Preserved the existing Firebase logic, routes, product builder, orders, settings and Telegram integration.
+- No Firebase rules, credentials, or Cloudflare secrets were changed.
+
+Deployment: replace the existing site files with this ZIP contents while keeping the same repository structure. Test registration/login, product publishing, order submission and Telegram notifications after deployment.
