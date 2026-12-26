@@ -46,7 +46,7 @@ input.fee{width:100px}
 <header class="max-w-3xl mx-auto px-4 pt-4"><a href="#/" class="inline-block"><img src="logo.svg" alt="Sellvia DZ" class="h-10"></a></header>
 <main id="app" class="max-w-3xl mx-auto p-4"></main>
 <div id="toast" role="status"></div>
-<footer class="text-center text-sm p-4">Sellvia DZ — الإصدار 5</footer>
+<footer class="text-center text-sm p-4">Sellvia DZ — الإصدار 6</footer>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -174,6 +174,13 @@ function bindView(root, p) {
   form.onsubmit = e => { e.preventDefault(); F.toast("هذه معاينة، لا يُرسل الطلب"); };
   update();
 }
+// إشعار التاجر؛ فشله لا يؤثر على الطلب
+async function notifySeller(orderId) {
+  try {
+    const { notifyUrl } = await (await fetch("config.json", { cache: "no-store" })).json();
+    if (notifyUrl) await fetch(`${notifyUrl.replace(/\/$/, "")}/notify`, { method: "POST", body: JSON.stringify({ orderId }), keepalive: true });
+  } catch (e) { console.warn(e); }
+}
 async function publicPage(slug) {
   app.innerHTML = "<p>جارٍ التحميل…</p>";
   let id, p;
@@ -190,8 +197,9 @@ async function publicPage(slug) {
     if (website) return;
     for (const k in d) d[k] = d[k].trim();
     const quantity = Number(d.quantity), shippingFee = feeFor(p, d.wilaya);
-    await F.addDoc(F.collection(db, "orders"), { ...d, color: d.color || "", size: d.size || "", quantity, shippingFee,
+    const order = await F.addDoc(F.collection(db, "orders"), { ...d, color: d.color || "", size: d.size || "", quantity, shippingFee,
       total: p.price * quantity + shippingFee, pageId: id, ownerUid: p.ownerUid, status: "new", createdAt: F.serverTimestamp() });
+    notifySeller(order.id);
     trackOrder(p, p.price * quantity + shippingFee);
     form.outerHTML = '<p class="box text-teal-800 font-extrabold">وصلنا طلبك. سنتصل بك لتأكيده.</p>';
   });
@@ -238,7 +246,7 @@ async function builder(user, id) {
   <div class="box"><b>الألوان</b><div class="row">${[["أسود","#111111"],["أبيض","#ffffff"],["رمادي","#8a8a8a"],["أحمر","#c62828"],["وردي","#e88aa8"],["أزرق","#1e5aa8"],["كحلي","#1b2a4a"],["أخضر","#2e7d4f"],["أصفر","#f2c230"],["برتقالي","#e8742c"],["بني","#7a4a2b"],["بيج","#d9c7a3"]].map(([n,h]) => `<button type="button" class="pick" title="${n}" aria-label="${n}" data-n="${n}" data-h="${h}" style="background:${h}"></button>`).join("")}</div><p>أو أضف لونًا آخر:</p><div class="row"><input type="color" id="hex" value="#111111"><input id="cname" placeholder="اسم اللون" maxlength="20" class="grow"><button type="button" class="btn alt" id="addc">إضافة</button></div><div id="colors" class="row"></div></div>
   <div class="box"><b>المقاسات</b><div class="row">${["S", "M", "L", "XL", "XXL", "38", "39", "40", "41", "42", "43", "44"].map(s => `<button type="button" class="chip" data-size="${s}">${s}</button>`).join("")}</div>
     <div class="row"><input id="sname" placeholder="مقاس آخر" maxlength="15" class="grow"><button type="button" class="btn alt" id="adds">إضافة</button></div><div id="sizes" class="row"></div></div>
-  <p class="box">أسعار التوصيل تُضبط من <b>لوحة التحكم ← التوصيل والإعلانات</b>.</p>
+  <p class="box">أسعار التوصيل تُضبط من <b>لوحة التحكم ← الإعدادات</b>.</p>
   <p><button class="btn" id="savepub">حفظ ونشر</button> <button class="btn alt">حفظ كمسودة</button> <button type="button" class="btn alt" id="pv">معاينة</button></p>
   </form><div id="preview"></div>`;
   const form = app.querySelector("form"), $ = s => app.querySelector(s);
@@ -323,21 +331,24 @@ const num = v => Number(String(v).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩
 async function settings(user) {
   app.innerHTML = "<p>جارٍ التحميل…</p>";
   const me = (await F.getDoc(F.doc(db, "users", user.uid))).data() || {};
-  app.innerHTML = `<a href="#/dashboard">رجوع</a><h1>التوصيل والإعلانات</h1>
+  app.innerHTML = `<a href="#/dashboard">رجوع</a><h1>الإعدادات</h1>
   <form class="box" novalidate><p>تُطبَّق على كل صفحاتك. الخانة الفارغة تأخذ السعر الافتراضي، و0 تعني مجاني.</p>
   <label>السعر الافتراضي<input name="def" inputmode="numeric" value="${esc(me.shippingFee ?? 600)}"></label>
   ${WILAYAS.map(w => `<div class="row"><span class="grow">${w}</span><input class="fee" inputmode="numeric" data-w="${w}" value="${esc(me.shipping?.[w])}"></div>`).join("")}
   <label>Facebook Pixel ID<input name="fb" dir="ltr" inputmode="numeric" value="${esc(me.fbPixel)}"></label>
   <label>TikTok Pixel ID<input name="tt" dir="ltr" value="${esc(me.ttPixel)}"></label>
+  <label>Telegram Chat ID (أرسل /start للبوت لتحصل عليه)<input name="tg" dir="ltr" value="${esc(me.telegramChatId)}"></label>
   <button class="btn w-full mt-3">حفظ الإعدادات</button></form>`;
   F.onSubmit(app.querySelector("form"), async d => {
     const shipping = {}, shippingFee = num(d.def);
     app.querySelectorAll(".fee").forEach(i => { if (i.value.trim()) shipping[i.dataset.w] = num(i.value); });
     if ([shippingFee, ...Object.values(shipping)].some(v => !(v >= 0))) return toast("يوجد سعر غير صحيح", false);
+    const telegramChatId = d.tg.trim();
+    if (telegramChatId && !/^-?\d{5,20}$/.test(telegramChatId)) return toast("Chat ID أرقام فقط", false);
     const fbPixel = d.fb.trim(), ttPixel = d.tt.trim().toUpperCase();
     if (fbPixel && !/^\d{10,20}$/.test(fbPixel)) return toast("Facebook Pixel ID أرقام فقط", false);
     if (ttPixel && !/^[A-Z0-9]{15,30}$/.test(ttPixel)) return toast("TikTok Pixel ID غير صحيح", false);
-    await F.setDoc(F.doc(db, "users", user.uid), { shipping, shippingFee, fbPixel, ttPixel }, { merge: true });
+    await F.setDoc(F.doc(db, "users", user.uid), { shipping, shippingFee, fbPixel, ttPixel, telegramChatId }, { merge: true });
     const pages = await F.getDocs(F.query(F.collection(db, "pages"), F.where("ownerUid", "==", user.uid)));
     for (const pg of pages.docs) await F.updateDoc(F.doc(db, "pages", pg.id), { shipping, shippingFee, fbPixel, ttPixel, updatedAt: F.serverTimestamp() });
     toast("تم حفظ الإعدادات");
@@ -463,7 +474,7 @@ async function dashboard(user) {
   app.innerHTML = "<p>جارٍ التحميل…</p>";
   const snap = await F.getDocs(F.query(F.collection(db, "pages"), F.where("ownerUid", "==", user.uid)));
   app.innerHTML = `<h1>صفحاتي</h1>
-  <a class="btn" href="#/new">إنشاء صفحة هبوط جديدة</a> <a class="btn alt" href="#/orders">طلباتي</a> <a class="btn alt" href="#/settings">التوصيل والإعلانات</a> <button class="btn alt" id="out">خروج</button>
+  <a class="btn" href="#/new">إنشاء صفحة هبوط جديدة</a> <a class="btn alt" href="#/orders">طلباتي</a> <a class="btn alt" href="#/settings">الإعدادات</a> <button class="btn alt" id="out">خروج</button>
   ${snap.empty ? '<p class="box">لا توجد صفحات بعد. أنشئ أول صفحة لمنتجك.</p>' : ""}
   ${snap.docs.map(d => { const p = d.data(); return `<div class="box">
     <b>${esc(p.productName)}</b> (${p.published ? "منشورة" : "مسودة"})
