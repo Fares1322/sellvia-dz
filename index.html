@@ -46,7 +46,7 @@ input.fee{width:100px}
 <header class="max-w-3xl mx-auto px-4 pt-4"><a href="#/" class="inline-block"><img src="logo.svg" alt="Sellvia DZ" class="h-10"></a></header>
 <main id="app" class="max-w-3xl mx-auto p-4"></main>
 <div id="toast" role="status"></div>
-<footer class="text-center text-sm p-4">Sellvia DZ — الإصدار 4</footer>
+<footer class="text-center text-sm p-4">Sellvia DZ — الإصدار 5</footer>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -97,6 +97,36 @@ const errorText = e => ({
 })[e.code] || e.message || "حدث خطأ، حاول مجددًا";
 return {app,auth,db,esc,link,toast,onSubmit,errorText};
 })() };
+const {startPixels,trackOrder} = (() => {
+// Pixel فيسبوك وتيك توك (في الصفحة العامة فقط)
+function startPixels(p) {
+  if (/^\d{10,20}$/.test(p.fbPixel || "")) {
+    if (!window.fbq) {
+      const f = window.fbq = function () { f.callMethod ? f.callMethod.apply(f, arguments) : f.queue.push(arguments); };
+      f.push = f; f.loaded = true; f.version = "2.0"; f.queue = []; window._fbq = f;
+      load("https://connect.facebook.net/en_US/fbevents.js");
+    }
+    fbq("init", p.fbPixel); fbq("track", "PageView"); fbq("track", "ViewContent", { content_name: p.productName, value: p.price, currency: "DZD" });
+  }
+  if (/^[A-Z0-9]{15,30}$/i.test(p.ttPixel || "")) {
+    if (!window.ttq) {
+      window.TiktokAnalyticsObject = "ttq";
+      const t = window.ttq = [];
+      for (const m of ["page", "track", "identify"]) t[m] = (...a) => t.push([m, ...a]);
+      t._i = { [p.ttPixel]: [] }; t._t = { [p.ttPixel]: Date.now() }; t._o = { [p.ttPixel]: {} };
+      load(`https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=${p.ttPixel}&lib=ttq`);
+    }
+    ttq.page(); ttq.track("ViewContent", { content_name: p.productName, value: p.price, currency: "DZD" });
+  }
+}
+function trackOrder(p, value) {
+  const data = { content_name: p.productName, value, currency: "DZD" };
+  if (p.fbPixel) window.fbq?.("track", "Purchase", data);
+  if (p.ttPixel) window.ttq?.track("PlaceAnOrder", data);
+}
+function load(src) { const s = document.createElement("script"); s.async = true; s.src = src; document.head.append(s); }
+return {startPixels,trackOrder};
+})();
 const {WILAYAS,productView,orderForm,bindView,publicPage} = (() => {
 const { app, db, esc } = F;
 const WILAYAS = "أدرار,الشلف,الأغواط,أم البواقي,باتنة,بجاية,بسكرة,بشار,البليدة,البويرة,تمنراست,تبسة,تلمسان,تيارت,تيزي وزو,الجزائر,الجلفة,جيجل,سطيف,سعيدة,سكيكدة,سيدي بلعباس,عنابة,قالمة,قسنطينة,المدية,مستغانم,المسيلة,معسكر,ورقلة,وهران,البيض,إليزي,برج بوعريريج,بومرداس,الطارف,تندوف,تيسمسيلت,الوادي,خنشلة,سوق أهراس,تيبازة,ميلة,عين الدفلى,النعامة,عين تموشنت,غرداية,غليزان,تيميمون,برج باجي مختار,أولاد جلال,بني عباس,عين صالح,عين قزام,تقرت,جانت,المغير,المنيعة".split(",");
@@ -154,6 +184,7 @@ async function publicPage(slug) {
   } catch { app.innerHTML = '<p class="box">هذه الصفحة غير متاحة.</p>'; return; }
   app.innerHTML = productView(p) + orderForm(p);
   bindView(app, p);
+  startPixels(p);
   const form = app.querySelector("form.order");
   if (form) F.onSubmit(form, async ({ website, ...d }) => {
     if (website) return;
@@ -161,6 +192,7 @@ async function publicPage(slug) {
     const quantity = Number(d.quantity), shippingFee = feeFor(p, d.wilaya);
     await F.addDoc(F.collection(db, "orders"), { ...d, color: d.color || "", size: d.size || "", quantity, shippingFee,
       total: p.price * quantity + shippingFee, pageId: id, ownerUid: p.ownerUid, status: "new", createdAt: F.serverTimestamp() });
+    trackOrder(p, p.price * quantity + shippingFee);
     form.outerHTML = '<p class="box text-teal-800 font-extrabold">وصلنا طلبك. سنتصل بك لتأكيده.</p>';
   });
 }
@@ -206,7 +238,7 @@ async function builder(user, id) {
   <div class="box"><b>الألوان</b><div class="row">${[["أسود","#111111"],["أبيض","#ffffff"],["رمادي","#8a8a8a"],["أحمر","#c62828"],["وردي","#e88aa8"],["أزرق","#1e5aa8"],["كحلي","#1b2a4a"],["أخضر","#2e7d4f"],["أصفر","#f2c230"],["برتقالي","#e8742c"],["بني","#7a4a2b"],["بيج","#d9c7a3"]].map(([n,h]) => `<button type="button" class="pick" title="${n}" aria-label="${n}" data-n="${n}" data-h="${h}" style="background:${h}"></button>`).join("")}</div><p>أو أضف لونًا آخر:</p><div class="row"><input type="color" id="hex" value="#111111"><input id="cname" placeholder="اسم اللون" maxlength="20" class="grow"><button type="button" class="btn alt" id="addc">إضافة</button></div><div id="colors" class="row"></div></div>
   <div class="box"><b>المقاسات</b><div class="row">${["S", "M", "L", "XL", "XXL", "38", "39", "40", "41", "42", "43", "44"].map(s => `<button type="button" class="chip" data-size="${s}">${s}</button>`).join("")}</div>
     <div class="row"><input id="sname" placeholder="مقاس آخر" maxlength="15" class="grow"><button type="button" class="btn alt" id="adds">إضافة</button></div><div id="sizes" class="row"></div></div>
-  <p class="box">أسعار التوصيل تُضبط من <b>لوحة التحكم ← أسعار التوصيل</b>.</p>
+  <p class="box">أسعار التوصيل تُضبط من <b>لوحة التحكم ← التوصيل والإعلانات</b>.</p>
   <p><button class="btn" id="savepub">حفظ ونشر</button> <button class="btn alt">حفظ كمسودة</button> <button type="button" class="btn alt" id="pv">معاينة</button></p>
   </form><div id="preview"></div>`;
   const form = app.querySelector("form"), $ = s => app.querySelector(s);
@@ -247,7 +279,7 @@ async function builder(user, id) {
     return {
       slug: d.slug.toLowerCase().trim().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "").slice(0, 40),
       productName: d.productName.trim(), headline: d.headline.trim(), description: d.description.trim(),
-      images, colors: colors.map(c => c.n), colorHex: colors.map(c => c.h), sizes, shipping: me.shipping || {},
+      images, colors: colors.map(c => c.n), colorHex: colors.map(c => c.h), sizes, shipping: me.shipping || {}, fbPixel: me.fbPixel || "", ttPixel: me.ttPixel || "",
       quantity: Math.floor(num(d.quantity)), price: num(d.price), currency: d.currency.trim() || "دج",
       shippingFee: me.shippingFee ?? 600, contactPhone: digits(d.contactPhone).replace(/[^0-9+]/g, "")
     };
@@ -291,19 +323,24 @@ const num = v => Number(String(v).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩
 async function settings(user) {
   app.innerHTML = "<p>جارٍ التحميل…</p>";
   const me = (await F.getDoc(F.doc(db, "users", user.uid))).data() || {};
-  app.innerHTML = `<a href="#/dashboard">رجوع</a><h1>أسعار التوصيل</h1>
+  app.innerHTML = `<a href="#/dashboard">رجوع</a><h1>التوصيل والإعلانات</h1>
   <form class="box" novalidate><p>تُطبَّق على كل صفحاتك. الخانة الفارغة تأخذ السعر الافتراضي، و0 تعني مجاني.</p>
   <label>السعر الافتراضي<input name="def" inputmode="numeric" value="${esc(me.shippingFee ?? 600)}"></label>
   ${WILAYAS.map(w => `<div class="row"><span class="grow">${w}</span><input class="fee" inputmode="numeric" data-w="${w}" value="${esc(me.shipping?.[w])}"></div>`).join("")}
-  <button class="btn w-full">حفظ الأسعار</button></form>`;
+  <label>Facebook Pixel ID<input name="fb" dir="ltr" inputmode="numeric" value="${esc(me.fbPixel)}"></label>
+  <label>TikTok Pixel ID<input name="tt" dir="ltr" value="${esc(me.ttPixel)}"></label>
+  <button class="btn w-full mt-3">حفظ الإعدادات</button></form>`;
   F.onSubmit(app.querySelector("form"), async d => {
     const shipping = {}, shippingFee = num(d.def);
     app.querySelectorAll(".fee").forEach(i => { if (i.value.trim()) shipping[i.dataset.w] = num(i.value); });
     if ([shippingFee, ...Object.values(shipping)].some(v => !(v >= 0))) return toast("يوجد سعر غير صحيح", false);
-    await F.setDoc(F.doc(db, "users", user.uid), { shipping, shippingFee }, { merge: true });
+    const fbPixel = d.fb.trim(), ttPixel = d.tt.trim().toUpperCase();
+    if (fbPixel && !/^\d{10,20}$/.test(fbPixel)) return toast("Facebook Pixel ID أرقام فقط", false);
+    if (ttPixel && !/^[A-Z0-9]{15,30}$/.test(ttPixel)) return toast("TikTok Pixel ID غير صحيح", false);
+    await F.setDoc(F.doc(db, "users", user.uid), { shipping, shippingFee, fbPixel, ttPixel }, { merge: true });
     const pages = await F.getDocs(F.query(F.collection(db, "pages"), F.where("ownerUid", "==", user.uid)));
-    for (const pg of pages.docs) await F.updateDoc(F.doc(db, "pages", pg.id), { shipping, shippingFee, updatedAt: F.serverTimestamp() });
-    toast("تم حفظ أسعار التوصيل");
+    for (const pg of pages.docs) await F.updateDoc(F.doc(db, "pages", pg.id), { shipping, shippingFee, fbPixel, ttPixel, updatedAt: F.serverTimestamp() });
+    toast("تم حفظ الإعدادات");
   });
 }
 return {settings};
@@ -426,7 +463,7 @@ async function dashboard(user) {
   app.innerHTML = "<p>جارٍ التحميل…</p>";
   const snap = await F.getDocs(F.query(F.collection(db, "pages"), F.where("ownerUid", "==", user.uid)));
   app.innerHTML = `<h1>صفحاتي</h1>
-  <a class="btn" href="#/new">إنشاء صفحة هبوط جديدة</a> <a class="btn alt" href="#/orders">طلباتي</a> <a class="btn alt" href="#/settings">أسعار التوصيل</a> <button class="btn alt" id="out">خروج</button>
+  <a class="btn" href="#/new">إنشاء صفحة هبوط جديدة</a> <a class="btn alt" href="#/orders">طلباتي</a> <a class="btn alt" href="#/settings">التوصيل والإعلانات</a> <button class="btn alt" id="out">خروج</button>
   ${snap.empty ? '<p class="box">لا توجد صفحات بعد. أنشئ أول صفحة لمنتجك.</p>' : ""}
   ${snap.docs.map(d => { const p = d.data(); return `<div class="box">
     <b>${esc(p.productName)}</b> (${p.published ? "منشورة" : "مسودة"})

@@ -1,5 +1,4 @@
-# Sellvia DZ — الإصدار 4
+# Sellvia DZ — الإصدار 5
 1. Firebase Console > Firestore > Rules: الصق firestore.rules ثم Publish.
-2. GitHub: ارفع index.html (الباقي لم يتغير).
-3. انتظر دقيقتين وافتح الموقع، وتأكد من ظهور "الإصدار 4" أسفل الصفحة.
-ملفات JavaScript القديمة لم تعد مستعملة.
+2. GitHub: ارفع index.html.
+3. في لوحة التحكم > التوصيل والإعلانات: ضع Pixel ID ثم احفظ.
