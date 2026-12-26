@@ -7,7 +7,7 @@ service cloud.firestore {
     function validPage(d) {
       return d.keys().hasOnly(['ownerUid','slug','productName','headline','description','images','colors','colorHex','sizes','shipping','quantity','price','currency','shippingFee','contactPhone','published','createdAt','updatedAt'])
         && text(d.productName, 100) && text(d.headline, 150) && d.description is string && d.description.size() <= 3000
-        && d.images is list && d.images.size() <= 5 && d.colorHex is list && d.sizes is list && d.sizes.size() <= 15 && d.shipping is map && d.colors is list && d.colors.size() <= 12
+        && d.images is list && d.images.size() <= 5 && d.get('colorHex', []) is list && d.get('sizes', []) is list && d.get('sizes', []).size() <= 15 && d.get('shipping', {}) is map && d.colors is list && d.colors.size() <= 12
         && d.quantity is int && d.quantity >= 0 && d.price is number && d.price >= 0
         && d.shippingFee is number && d.shippingFee >= 0 && d.published is bool;
     }
@@ -42,8 +42,8 @@ service cloud.firestore {
         && text(o.wilaya, 60) && text(o.commune, 60) && o.phone.matches('^0[5-7][0-9]{8}$')
         && o.quantity is int && o.quantity >= 1 && o.quantity <= 20 && o.quantity <= p.quantity
         && (p.colors.size() == 0 ? o.color == '' : o.color in p.colors)
-        && (p.sizes.size() == 0 ? o.size == '' : o.size in p.sizes)
-        && o.shippingFee == p.shipping.get(o.wilaya, p.shippingFee)
+        && (p.get('sizes', []).size() == 0 ? o.size == '' : o.size in p.get('sizes', []))
+        && o.shippingFee == p.get('shipping', {}).get(o.wilaya, p.get('shippingFee', 0))
         && o.total == p.price * o.quantity + o.shippingFee
         && o.notes is string && o.notes.size() <= 500
         && o.status == 'new' && o.createdAt == request.time;

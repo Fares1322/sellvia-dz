@@ -7,12 +7,429 @@
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;800&display=swap" rel="stylesheet">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="styles.css">
+<style>
+body{font-family:Tajawal,system-ui,sans-serif}
+input,select,textarea{width:100%;border:1px solid #cbd5d1;border-radius:8px;padding:10px;background:#fff}
+label{display:block;font-weight:500;margin:10px 0 4px}
+h1{font-size:1.6rem;font-weight:800;margin:12px 0}
+.btn{display:inline-block;background:#0f5e55;color:#fff;border-radius:8px;padding:10px 16px;font-weight:500}
+.btn.alt{background:#e2e8e4;color:#173b36}
+.btn:disabled{opacity:.5}
+.box{background:#fff;border:1px solid #e2e8e4;border-radius:12px;padding:14px;margin:10px 0}
+.hp{position:absolute;right:-9999px}
+#toast{position:fixed;bottom:16px;inset-inline:16px;padding:12px;border-radius:8px;color:#fff;text-align:center;display:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.row .grow{flex:1;width:auto}
+input[type=color]{width:48px;height:44px;padding:2px}
+input.fee{width:100px}
+.chip{border:1px solid #cbd5d1;border-radius:99px;padding:6px 14px;background:#fff}
+.chip.on{background:#0f5e55;color:#fff}
+.dot{display:inline-block;width:18px;height:18px;border-radius:50%;margin-inline-end:6px;vertical-align:middle;border:1px solid #999}
+.thumb{position:relative;width:64px;height:64px}
+.thumb img{width:100%;height:100%;object-fit:cover;border-radius:8px}
+.thumb i{position:absolute;top:0;right:0;background:#b42318;color:#fff;width:20px;border-radius:50%}
+.hero{width:100%;aspect-ratio:1;object-fit:contain;background:#f1f3f1;border-radius:10px}
+.noimg{padding:48px;text-align:center;background:#f1f3f1;border-radius:10px}
+.price{font-size:2rem;font-weight:800;color:#0f5e55;margin:8px 0}
+.sw,.sz{margin:0;text-align:center;position:relative;cursor:pointer}
+.sw input,.sz input{position:absolute;opacity:0;width:1px}
+.sw span{display:block;width:40px;height:40px;margin:auto;border-radius:50%;border:1px solid #999}
+.sw input:checked+span{outline:3px solid #0f5e55;outline-offset:3px}
+.sz span{display:block;min-width:46px;padding:9px;border:1px solid #cbd5d1;border-radius:8px}
+.sz input:checked+span{background:#0f5e55;color:#fff}
+.sw input:focus-visible+span,.sz input:focus-visible+span{box-shadow:0 0 0 3px #f2a93b}
+.total{background:#f1f5f3;border-radius:8px;padding:12px;margin:12px 0}
+.pick{width:38px;height:38px;border-radius:50%;border:1px solid #888}
+</style>
 </head>
 <body class="bg-stone-50 text-slate-800">
 <header class="max-w-3xl mx-auto px-4 pt-4"><a href="#/" class="inline-block"><img src="logo.svg" alt="Sellvia DZ" class="h-10"></a></header>
 <main id="app" class="max-w-3xl mx-auto p-4"></main>
 <div id="toast" role="status"></div>
-<script type="module" src="app.js"></script>
+<footer class="text-center text-sm p-4">Sellvia DZ — الإصدار 3</footer>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import * as S from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const { getAuth } = A, { getFirestore } = S;
+// ضع هنا إعدادات مشروعك من Firebase Console (مفاتيح الويب عامة، والحماية في القواعد)
+const firebaseConfig = {
+  apiKey: "AIzaSyBxS8ZOCkUBDa__59NKmKzUFjyMZn1PH6k",
+  authDomain: "sellvia-dz.firebaseapp.com",
+  projectId: "sellvia-dz",
+  storageBucket: "sellvia-dz.firebasestorage.app",
+  messagingSenderId: "173212797119",
+  appId: "1:173212797119:web:f9170b54354af1683d5e0a"
+};
+// false = قائمة 58 ولاية (المعتمدة لدى شركات التوصيل)، true = إضافة الولايات الجديدة (69)
+const USE_69_WILAYAS = false;
+const F = { ...A, ...S, ...(() => {
+// تهيئة Firebase وأدوات مشتركة
+const fb = initializeApp(firebaseConfig);
+const auth = getAuth(fb), db = getFirestore(fb);
+auth.languageCode = "ar";
+const app = document.getElementById("app");
+// منع حقن HTML: كل نص من المستخدم يمر من هنا
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const link = slug => `${location.href.split("#")[0]}#/p/${slug}`;
+function toast(msg, ok = true) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.style.background = ok ? "#0f5e55" : "#b42318"; t.style.display = "block";
+  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 4000);
+}
+// تنفيذ إرسال النموذج مع حالة تحميل ومعالجة الأخطاء
+function onSubmit(form, fn) {
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const b = e.submitter || form.querySelector("button");
+    b.disabled = true;
+    try { await fn(Object.fromEntries(new FormData(form))); }
+    catch (err) { console.error(err); toast(errorText(err), false); }
+    finally { b.disabled = false; }
+  };
+}
+const errorText = e => ({
+  "auth/email-already-in-use": "البريد مستخدم من قبل",
+  "auth/invalid-credential": "البريد أو كلمة المرور غير صحيحة",
+  "auth/weak-password": "كلمة المرور ضعيفة",
+  "auth/too-many-requests": "محاولات كثيرة، انتظر قليلًا",
+  "permission-denied": "غير مسموح بهذه العملية"
+})[e.code] || e.message || "حدث خطأ، حاول مجددًا";
+return {app,auth,db,esc,link,toast,onSubmit,errorText};
+})() };
+const {WILAYAS,productView,orderForm,bindView,publicPage} = (() => {
+const { app, db, esc } = F;
+const WILAYAS = "أدرار,الشلف,الأغواط,أم البواقي,باتنة,بجاية,بسكرة,بشار,البليدة,البويرة,تمنراست,تبسة,تلمسان,تيارت,تيزي وزو,الجزائر,الجلفة,جيجل,سطيف,سعيدة,سكيكدة,سيدي بلعباس,عنابة,قالمة,قسنطينة,المدية,مستغانم,المسيلة,معسكر,ورقلة,وهران,البيض,إليزي,برج بوعريريج,بومرداس,الطارف,تندوف,تيسمسيلت,الوادي,خنشلة,سوق أهراس,تيبازة,ميلة,عين الدفلى,النعامة,عين تموشنت,غرداية,غليزان,تيميمون,برج باجي مختار,أولاد جلال,بني عباس,عين صالح,عين قزام,تقرت,جانت,المغير,المنيعة".split(",");
+if (USE_69_WILAYAS) WILAYAS.push(..."أفلو,بريكة,قصر الشلالة,مسعد,عين وسارة,بوسعادة,الأبيض سيدي الشيخ,القنطرة,بئر العاتر,قصر البخاري,العريشة".split(","));
+
+const money = (n, p) => `${Number(n).toLocaleString("fr-DZ")} ${esc(p.currency)}`;
+const feeFor = (p, w) => p.shipping?.[w] ?? p.shippingFee;
+function productView(p) {
+  let wa = String(p.contactPhone).replace(/\D/g, "");
+  if (wa.startsWith("0")) wa = "213" + wa.slice(1);
+  return `<article class="box product">
+    ${p.images.length ? `<img class="hero" src="${esc(p.images[0])}" alt="${esc(p.productName)}">
+    <div class="row">${p.images.length > 1 ? p.images.map(u => `<button type="button" class="thumb"><img src="${esc(u)}" alt=""></button>`).join("") : ""}</div>` : '<div class="noimg">لا توجد صور</div>'}
+    <h1>${esc(p.headline)}</h1><b>${esc(p.productName)}</b>
+    <p class="price">${money(p.price, p)}</p>
+    <p class="whitespace-pre-line">${esc(p.description)}</p>
+    <a class="btn alt mt-3" href="https://wa.me/${wa}" target="_blank" rel="noopener">تواصل عبر واتساب</a></article>`;
+}
+function orderForm(p) {
+  if (p.quantity < 1) return '<p class="box">نفدت الكمية.</p>';
+  const input = (n, l, extra = "") => `<label>${l}<input name="${n}" required maxlength="60" ${extra}></label>`;
+  return `<form class="box order"><h1>اطلب الآن</h1>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off">
+    ${p.colors.length ? `<b>اللون</b><div class="row">${p.colors.map((c, i) => `<label class="sw" title="${esc(c)}"><input type="radio" name="color" value="${esc(c)}" ${i ? "" : "checked"}><span style="background:${esc(p.colorHex?.[i] || "#888")}"></span><small>${esc(c)}</small></label>`).join("")}</div>` : ""}
+    ${p.sizes?.length ? `<b>المقاس</b><div class="row">${p.sizes.map(s => `<label class="sz"><input type="radio" name="size" value="${esc(s)}" required><span>${esc(s)}</span></label>`).join("")}</div>` : ""}
+    ${input("customerFirstName", "الاسم")}${input("customerLastName", "اللقب")}
+    ${input("phone", "رقم الهاتف", 'type="tel" pattern="0[5-7][0-9]{8}" placeholder="0550000000"')}
+    <label>الولاية<select name="wilaya" required><option value="">اختر</option>${WILAYAS.map(w => `<option>${w}</option>`).join("")}</select></label>
+    ${input("commune", "البلدية")}${input("address", "العنوان")}
+    ${input("quantity", "الكمية", `type="number" min="1" max="${Math.min(p.quantity, 20)}" value="1"`)}
+    <label>ملاحظات<textarea name="notes" maxlength="500"></textarea></label>
+    <div class="total" aria-live="polite"></div>
+    <button class="btn w-full">اطلب الآن - الدفع عند الاستلام</button></form>`;
+}
+// تبديل الصور وحساب المجموع
+function bindView(root, p) {
+  root.querySelectorAll(".product .thumb").forEach(b => b.onclick = () => root.querySelector(".hero").src = b.firstChild.src);
+  const form = root.querySelector("form.order");
+  if (!form) return;
+  const update = () => {
+    const w = form.wilaya.value, q = Number(form.quantity.value) || 1;
+    form.querySelector(".total").innerHTML = `المنتج: ${money(p.price * q, p)}<br>التوصيل: ${w ? money(feeFor(p, w), p) : "اختر الولاية"}<br><b>المجموع: ${money(p.price * q + (w ? feeFor(p, w) : 0), p)}</b>`;
+  };
+  form.oninput = form.onchange = update;
+  form.onsubmit = e => { e.preventDefault(); F.toast("هذه معاينة، لا يُرسل الطلب"); };
+  update();
+}
+async function publicPage(slug) {
+  app.innerHTML = "<p>جارٍ التحميل…</p>";
+  let id, p;
+  try {
+    id = (await F.getDoc(F.doc(db, "slugs", slug))).data().pageId;
+    p = (await F.getDoc(F.doc(db, "pages", id))).data();
+    if (!p.published) throw 0;
+  } catch { app.innerHTML = '<p class="box">هذه الصفحة غير متاحة.</p>'; return; }
+  app.innerHTML = productView(p) + orderForm(p);
+  bindView(app, p);
+  const form = app.querySelector("form.order");
+  if (form) F.onSubmit(form, async ({ website, ...d }) => {
+    if (website) return;
+    for (const k in d) d[k] = d[k].trim();
+    const quantity = Number(d.quantity), shippingFee = feeFor(p, d.wilaya);
+    await F.addDoc(F.collection(db, "orders"), { ...d, color: d.color || "", size: d.size || "", quantity, shippingFee,
+      total: p.price * quantity + shippingFee, pageId: id, ownerUid: p.ownerUid, status: "new", createdAt: F.serverTimestamp() });
+    form.outerHTML = '<p class="box text-teal-800 font-extrabold">وصلنا طلبك. سنتصل بك لتأكيده.</p>';
+  });
+}
+return {WILAYAS,productView,orderForm,bindView,publicPage};
+})();
+const {builder} = (() => {
+const { app, db, esc, toast } = F;
+const digits = s => String(s).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+// تصغير الصورة وحفظها داخل Firestore (بدون Storage)
+async function shrink(file) {
+  const bmp = await createImageBitmap(file);
+  const c = document.createElement("canvas");
+  for (let max = 1000; ; max *= 0.8) {
+    const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    c.width = bmp.width * k; c.height = bmp.height * k;
+    const x = c.getContext("2d");
+    x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
+    const url = c.toDataURL("image/jpeg", 0.72);
+    if (url.length < 170000) return url;
+  }
+}
+async function builder(user, id) {
+  app.innerHTML = "<p>جارٍ التحميل…</p>";
+  const p = id ? (await F.getDoc(F.doc(db, "pages", id))).data() : { currency: "دج", quantity: 10 };
+  const me = (await F.getDoc(F.doc(db, "users", user.uid))).data() || {};
+  let publish = false;
+  let images = [...(p.images || [])], sizes = [...(p.sizes || [])];
+  let colors = (p.colors || []).map((n, i) => ({ n, h: p.colorHex?.[i] || "#888888" }));
+  const field = (name, label, extra = "") => `<label>${label}<input name="${name}" value="${esc(p[name])}" ${extra}></label>`;
+  app.innerHTML = `<a href="#/dashboard">رجوع</a><h1>${id ? "تعديل الصفحة" : "صفحة هبوط جديدة"}</h1>
+  <form novalidate>
+  <div class="box">
+    ${field("productName", "اسم المنتج *", 'maxlength="100"')}
+    ${field("headline", "العنوان الرئيسي *", 'maxlength="150"')}
+    <label>الوصف<textarea name="description" rows="4" maxlength="3000">${esc(p.description)}</textarea></label>
+    ${field("slug", "اسم الرابط (اختياري، حروف لاتينية)", `dir="ltr" ${id ? "readonly" : ""}`)}
+    ${field("price", "السعر *", 'inputmode="numeric"')}
+    ${field("currency", "العملة", 'maxlength="10"')}
+    ${field("quantity", "المخزون", 'inputmode="numeric"')}
+    ${field("contactPhone", "هاتف / واتساب *", 'type="tel" dir="ltr"')}
+  </div>
+  <div class="box"><label>صور المنتج (حتى 5)<input type="file" id="files" accept="image/*" multiple></label><div id="imgs" class="row"></div></div>
+  <div class="box"><b>الألوان</b><div class="row">${[["أسود","#111111"],["أبيض","#ffffff"],["رمادي","#8a8a8a"],["أحمر","#c62828"],["وردي","#e88aa8"],["أزرق","#1e5aa8"],["كحلي","#1b2a4a"],["أخضر","#2e7d4f"],["أصفر","#f2c230"],["برتقالي","#e8742c"],["بني","#7a4a2b"],["بيج","#d9c7a3"]].map(([n,h]) => `<button type="button" class="pick" title="${n}" aria-label="${n}" data-n="${n}" data-h="${h}" style="background:${h}"></button>`).join("")}</div><p>أو أضف لونًا آخر:</p><div class="row"><input type="color" id="hex" value="#111111"><input id="cname" placeholder="اسم اللون" maxlength="20" class="grow"><button type="button" class="btn alt" id="addc">إضافة</button></div><div id="colors" class="row"></div></div>
+  <div class="box"><b>المقاسات</b><div class="row">${["S", "M", "L", "XL", "XXL", "38", "39", "40", "41", "42", "43", "44"].map(s => `<button type="button" class="chip" data-size="${s}">${s}</button>`).join("")}</div>
+    <div class="row"><input id="sname" placeholder="مقاس آخر" maxlength="15" class="grow"><button type="button" class="btn alt" id="adds">إضافة</button></div><div id="sizes" class="row"></div></div>
+  <p class="box">أسعار التوصيل تُضبط من <b>لوحة التحكم ← أسعار التوصيل</b>.</p>
+  <p><button class="btn" id="savepub">حفظ ونشر</button> <button class="btn alt">حفظ كمسودة</button> <button type="button" class="btn alt" id="pv">معاينة</button></p>
+  </form><div id="preview"></div>`;
+  const form = app.querySelector("form"), $ = s => app.querySelector(s);
+  const draw = () => {
+    $("#imgs").innerHTML = images.map((u, i) => `<button type="button" class="thumb" data-img="${i}" title="حذف"><img src="${esc(u)}" alt=""><i>×</i></button>`).join("");
+    $("#colors").innerHTML = colors.map((c, i) => `<button type="button" class="chip" data-color="${i}"><span class="dot" style="background:${esc(c.h)}"></span>${esc(c.n)} ×</button>`).join("");
+    $("#sizes").innerHTML = sizes.map((s, i) => `<button type="button" class="chip on" data-del="${i}">${esc(s)} ×</button>`).join("");
+  };
+  const addSize = s => { if (s && !sizes.includes(s) && sizes.length < 15) sizes.push(s); draw(); };
+  form.onclick = e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    const d = b.dataset;
+    if (b.type === "submit") publish = b.id === "savepub";
+    if (d.n && !colors.some(c => c.n === d.n) && colors.length < 12) { colors.push({ n: d.n, h: d.h }); draw(); }
+    if (d.img) { images.splice(d.img, 1); draw(); }
+    if (d.color) { colors.splice(d.color, 1); draw(); }
+    if (d.del) { sizes.splice(d.del, 1); draw(); }
+    if (d.size) addSize(d.size);
+    if (b.id === "adds") { addSize($("#sname").value.trim()); $("#sname").value = ""; }
+    if (b.id === "addc") {
+      const n = $("#cname").value.trim();
+      if (!n || colors.some(c => c.n === n)) return toast("اكتب اسمًا جديدًا للون", false);
+      if (colors.length < 12) colors.push({ n, h: $("#hex").value });
+      $("#cname").value = ""; draw();
+    }
+  };
+  $("#files").onchange = async e => {
+    for (const f of [...e.target.files].slice(0, 5 - images.length)) {
+      try { images.push(await shrink(f)); } catch { toast("تعذر قراءة الصورة، استعمل JPG أو PNG", false); }
+      draw();
+    }
+    e.target.value = "";
+  };
+  const num = v => Number(digits(v).trim() || 0);
+  const read = () => {
+    const d = Object.fromEntries(new FormData(form));
+    return {
+      slug: d.slug.toLowerCase().trim().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "").slice(0, 40),
+      productName: d.productName.trim(), headline: d.headline.trim(), description: d.description.trim(),
+      images, colors: colors.map(c => c.n), colorHex: colors.map(c => c.h), sizes, shipping: me.shipping || {},
+      quantity: Math.floor(num(d.quantity)), price: num(d.price), currency: d.currency.trim() || "دج",
+      shippingFee: me.shippingFee ?? 600, contactPhone: digits(d.contactPhone).replace(/[^0-9+]/g, "")
+    };
+  };
+  $("#pv").onclick = () => {
+    const data = read();
+    $("#preview").innerHTML = `<h1>المعاينة</h1>${productView(data)}${orderForm(data)}`;
+    bindView($("#preview"), data);
+    $("#preview").scrollIntoView({ behavior: "smooth" });
+  };
+  F.onSubmit(form, async () => {
+    const data = { ...read(), updatedAt: F.serverTimestamp() };
+    const bad = !data.productName ? "اكتب اسم المنتج" : !data.headline ? "اكتب العنوان الرئيسي"
+      : !(data.price > 0) ? "اكتب سعرًا صحيحًا" : !(data.quantity >= 0) ? "المخزون غير صحيح"
+      : !/^\+?[0-9]{9,15}$/.test(data.contactPhone) ? "رقم الهاتف غير صحيح" : "";
+    if (bad) return toast(bad, false);
+    if (publish) data.published = true;
+    try {
+      if (id) { data.slug = p.slug; await F.updateDoc(F.doc(db, "pages", id), data); }
+      else {
+        if (data.slug.length < 3) data.slug = "p-" + Math.random().toString(36).slice(2, 8);
+        if ((await F.getDoc(F.doc(db, "slugs", data.slug))).exists()) return toast("اسم الرابط مستخدم، اختر غيره", false);
+        const ref = F.doc(F.collection(db, "pages")), batch = F.writeBatch(db);
+        batch.set(ref, { ...data, ownerUid: user.uid, published: publish, createdAt: F.serverTimestamp() });
+        batch.set(F.doc(db, "slugs", data.slug), { pageId: ref.id, ownerUid: user.uid });
+        await batch.commit();
+      }
+    } catch (e) {
+      if (e.code === "permission-denied") throw new Error("رفض Firebase الحفظ: انشر ملف firestore.rules الجديد في Console");
+      throw e;
+    }
+    toast(publish ? "تم النشر" : "تم حفظ المسودة"); location.hash = "#/dashboard";
+  });
+  draw();
+}
+return {builder};
+})();
+const {settings} = (() => {
+const { app, db, esc, toast } = F;
+const num = v => Number(String(v).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).trim());
+async function settings(user) {
+  app.innerHTML = "<p>جارٍ التحميل…</p>";
+  const me = (await F.getDoc(F.doc(db, "users", user.uid))).data() || {};
+  app.innerHTML = `<a href="#/dashboard">رجوع</a><h1>أسعار التوصيل</h1>
+  <form class="box" novalidate><p>تُطبَّق على كل صفحاتك. الخانة الفارغة تأخذ السعر الافتراضي، و0 تعني مجاني.</p>
+  <label>السعر الافتراضي<input name="def" inputmode="numeric" value="${esc(me.shippingFee ?? 600)}"></label>
+  ${WILAYAS.map(w => `<div class="row"><span class="grow">${w}</span><input class="fee" inputmode="numeric" data-w="${w}" value="${esc(me.shipping?.[w])}"></div>`).join("")}
+  <button class="btn w-full">حفظ الأسعار</button></form>`;
+  F.onSubmit(app.querySelector("form"), async d => {
+    const shipping = {}, shippingFee = num(d.def);
+    app.querySelectorAll(".fee").forEach(i => { if (i.value.trim()) shipping[i.dataset.w] = num(i.value); });
+    if ([shippingFee, ...Object.values(shipping)].some(v => !(v >= 0))) return toast("يوجد سعر غير صحيح", false);
+    await F.setDoc(F.doc(db, "users", user.uid), { shipping, shippingFee }, { merge: true });
+    const pages = await F.getDocs(F.query(F.collection(db, "pages"), F.where("ownerUid", "==", user.uid)));
+    for (const pg of pages.docs) await F.updateDoc(F.doc(db, "pages", pg.id), { shipping, shippingFee, updatedAt: F.serverTimestamp() });
+    toast("تم حفظ أسعار التوصيل");
+  });
+}
+return {settings};
+})();
+const {authPage} = (() => {
+const { app, auth, db, toast } = F;
+function authPage(isRegister) {
+  app.innerHTML = `<h1>${isRegister ? "إنشاء حساب" : "تسجيل الدخول"}</h1>
+  <form class="box">
+    ${isRegister ? '<label>الاسم<input name="name" required maxlength="60"></label>' : ""}
+    <label>البريد الإلكتروني<input name="email" type="email" required></label>
+    <label>كلمة المرور<input name="password" type="password" minlength="8" required></label>
+    <p class="mt-3"><button class="btn">${isRegister ? "إنشاء الحساب" : "دخول"}</button></p>
+  </form>
+  ${isRegister ? '<a href="#/login">لديك حساب؟ ادخل</a>' : '<a href="#/register">حساب جديد</a> | <button id="reset">نسيت كلمة المرور</button>'}`;
+  F.onSubmit(app.querySelector("form"), async d => {
+    if (isRegister) {
+      const { user } = await F.createUserWithEmailAndPassword(auth, d.email, d.password);
+      await F.updateProfile(user, { displayName: d.name });
+      await F.sendEmailVerification(user);
+      await F.signOut(auth);
+      toast("أرسلنا رابط التفعيل إلى بريدك. فعّله ثم سجّل الدخول"); location.hash = "#/login";
+      return;
+    }
+    const { user } = await F.signInWithEmailAndPassword(auth, d.email, d.password);
+    if (!user.emailVerified) {
+      await F.sendEmailVerification(user).catch(() => {});
+      await F.signOut(auth);
+      return toast("حسابك غير مفعّل. افتح رابط التفعيل في بريدك (أو في الرسائل المزعجة)", false);
+    }
+    await user.getIdToken(true);
+    const ref = F.doc(db, "users", user.uid);
+    if (!(await F.getDoc(ref)).exists())
+      await F.setDoc(ref, { email: user.email, phone: "", displayName: user.displayName || "", verified: true, createdAt: F.serverTimestamp() });
+    location.hash = "#/dashboard";
+  });
+  const r = app.querySelector("#reset");
+  if (r) r.onclick = async () => {
+    const email = app.querySelector('[name="email"]').value;
+    if (!email) return toast("اكتب بريدك أولًا", false);
+    try { await F.sendPasswordResetEmail(auth, email); toast("إن كان الحساب موجودًا فستصلك رسالة"); }
+    catch (e) { toast(F.errorText(e), false); }
+  };
+}
+return {authPage};
+})();
+const {dashboard} = (() => {
+const { app, db, esc } = F;
+async function dashboard(user) {
+  app.innerHTML = "<p>جارٍ التحميل…</p>";
+  const snap = await F.getDocs(F.query(F.collection(db, "pages"), F.where("ownerUid", "==", user.uid)));
+  app.innerHTML = `<h1>صفحاتي</h1>
+  <a class="btn" href="#/new">إنشاء صفحة هبوط جديدة</a> <a class="btn alt" href="#/orders">طلباتي</a> <a class="btn alt" href="#/settings">أسعار التوصيل</a> <button class="btn alt" id="out">خروج</button>
+  ${snap.empty ? '<p class="box">لا توجد صفحات بعد. أنشئ أول صفحة لمنتجك.</p>' : ""}
+  ${snap.docs.map(d => { const p = d.data(); return `<div class="box">
+    <b>${esc(p.productName)}</b> (${p.published ? "منشورة" : "مسودة"})
+    <p dir="ltr" class="text-sm break-all">${esc(F.link(p.slug))}</p>
+    <button class="btn" data-pub="${d.id}" data-on="${p.published}">${p.published ? "إلغاء النشر" : "نشر"}</button>
+    <a class="btn alt" href="#/edit/${d.id}">تعديل</a>
+    <a class="btn alt" href="#/orders/${d.id}">الطلبات</a>
+    <button class="btn alt" data-copy="${esc(F.link(p.slug))}">نسخ الرابط</button></div>`; }).join("")}`;
+  app.querySelector("#out").onclick = async () => { await F.signOut(F.auth); location.hash = "#/"; };
+  app.onclick = async e => {
+    const { pub, on, copy } = e.target.dataset;
+    try {
+      if (copy) { await navigator.clipboard.writeText(copy); F.toast("تم نسخ الرابط"); }
+      if (pub) {
+        e.target.disabled = true;
+        await F.updateDoc(F.doc(db, "pages", pub), { published: on !== "true", updatedAt: F.serverTimestamp() });
+        dashboard(user);
+      }
+    } catch (err) { e.target.disabled = false; F.toast(err.code === "permission-denied" ? "رفض Firebase النشر: انشر ملف firestore.rules الأخير" : F.errorText(err), false); }
+  };
+}
+return {dashboard};
+})();
+const {orders} = (() => {
+const { app, db, esc } = F;
+const S = { new: "جديد", confirmed: "مؤكد", shipped: "مرسل", delivered: "مسلّم", cancelled: "ملغى" };
+async function orders(user, pageId) {
+  app.innerHTML = "<p>جارٍ التحميل…</p>";
+  const cond = [F.where("ownerUid", "==", user.uid)];
+  if (pageId) cond.push(F.where("pageId", "==", pageId));
+  const [snap, pages] = await Promise.all([
+    F.getDocs(F.query(F.collection(db, "orders"), ...cond)),
+    F.getDocs(F.query(F.collection(db, "pages"), F.where("ownerUid", "==", user.uid)))]);
+  const names = Object.fromEntries(pages.docs.map(d => [d.id, d.data().productName]));
+  const rows = snap.docs.sort((a, b) => b.data().createdAt - a.data().createdAt);
+  app.innerHTML = `<a href="#/dashboard">رجوع</a><h1>الطلبات (${rows.length})</h1>
+  ${rows.length ? "" : '<p class="box">لا توجد طلبات بعد. انشر صفحتك وشارك رابطها.</p>'}
+  ${rows.map(d => { const o = d.data(); return `<div class="box">
+    <b>${esc(o.customerFirstName)} ${esc(o.customerLastName)}</b> — <a dir="ltr" href="tel:${esc(o.phone)}">${esc(o.phone)}</a>
+    <p>${esc(names[o.pageId])} × ${esc(o.quantity)} ${esc(o.color)} ${esc(o.size)}</p>
+    <p>التوصيل: ${esc(o.shippingFee)} — المجموع: <b>${esc(o.total)}</b></p>
+    <p>${esc(o.wilaya)}، ${esc(o.commune)}، ${esc(o.address)}</p>
+    <p>${esc(o.notes)}</p><small>${o.createdAt.toDate().toLocaleString("ar-DZ")}</small>
+    <select data-id="${d.id}">${Object.entries(S).map(([k, v]) => `<option value="${k}" ${k === o.status ? "selected" : ""}>${v}</option>`).join("")}</select></div>`; }).join("")}`;
+  app.onchange = async e => {
+    try { await F.updateDoc(F.doc(db, "orders", e.target.dataset.id), { status: e.target.value }); F.toast("تم تحديث الحالة"); }
+    catch (err) { F.toast(F.errorText(err), false); }
+  };
+}
+return {orders};
+})();
+(() => {
+// الموجّه (Hash Router)
+const { app, auth } = F;
+async function route() {
+  app.onclick = app.onchange = null;
+  const [, page = "", arg] = location.hash.split("/");
+  try {
+    if (page === "p") return await publicPage(arg);
+    await auth.authStateReady();
+    const user = auth.currentUser?.emailVerified ? auth.currentUser : null;
+    if (page === "login" || page === "register") return authPage(page === "register");
+    const guarded = { dashboard: () => dashboard(user), new: () => builder(user), edit: () => builder(user, arg), orders: () => orders(user, arg), settings: () => settings(user) }[page];
+    if (guarded) return user ? await guarded() : (location.hash = "#/login");
+    app.innerHTML = `<section class="py-12"><h1 class="!text-4xl">بِع منتجك بالدفع عند الاستلام</h1>
+      <p class="mb-6">أنشئ صفحة لمنتجك، شارك رابطها، واستقبل الطلبات في مكان واحد.</p>
+      <a class="btn" href="#/${user ? "dashboard" : "register"}">${user ? "لوحة التحكم" : "إنشاء حساب"}</a>
+      ${user ? "" : '<a class="btn alt" href="#/login">تسجيل الدخول</a>'}</section>`;
+  } catch (e) { console.error(e); F.toast(F.errorText(e), false); }
+}
+addEventListener("hashchange", route);
+route();
+})();
+</script>
 </body>
 </html>
