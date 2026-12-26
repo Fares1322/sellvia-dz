@@ -1,6 +1,38 @@
 import * as F from "./core.js";
 const { app, db, esc } = F;
 const S = { new: "جديد", confirmed: "مؤكد", shipped: "مرسل", delivered: "مسلّم", cancelled: "ملغى" };
+// رسم التقرير المعروض على صورة
+function toPng(report) {
+  const cards = [...report.querySelectorAll(".stats .box")];
+  const tables = [...report.querySelectorAll("table")];
+  const c = document.createElement("canvas"); c.width = 1080;
+  c.height = 210 + Math.ceil(cards.length / 2) * 170 + tables.reduce((h, t) => h + 110 + t.rows.length * 62, 0) + 40;
+  const x = c.getContext("2d");
+  const text = (t, at, y, size, w, color = "#1e293b", align = "right") => {
+    x.direction = "rtl"; x.textAlign = align; x.fillStyle = color;
+    x.font = `700 ${size}px Tajawal, Arial, sans-serif`; x.fillText(t, at, y, w);
+  };
+  x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+  text("إحصائيات Sellvia DZ", 1040, 80, 52, 1000, "#0f5e55");
+  text(report.querySelector("p").textContent, 1040, 145, 32, 1000);
+  cards.forEach((card, i) => {
+    const left = i % 2 ? 40 : 550, y = 190 + Math.floor(i / 2) * 170;
+    x.fillStyle = "#eef2f1"; x.fillRect(left, y, 490, 150);
+    text(card.firstChild.textContent.trim(), left + 460, y + 55, 34, 440);
+    text(card.querySelector("b").textContent, left + 460, y + 120, 56, 440, "#0f5e55");
+  });
+  let y = 200 + Math.ceil(cards.length / 2) * 170;
+  for (const table of tables) {
+    text(table.closest(".box").querySelector("h2").textContent, 1040, y + 60, 40, 1000, "#0f5e55");
+    y += 110;
+    for (const row of table.rows) {
+      [...row.cells].forEach((cell, i) => text(cell.textContent, [1040, 620, 430, 230][i], y + 20, 32, [400, 160, 170, 190][i]));
+      x.fillStyle = "#dde5e2"; x.fillRect(40, y + 36, 1000, 2);
+      y += 62;
+    }
+  }
+  return c;
+}
 export async function stats(user) {
   app.innerHTML = "<p>جارٍ التحميل…</p>";
   const mine = c => F.getDocs(F.query(F.collection(db, c), F.where("ownerUid", "==", user.uid)));
@@ -24,8 +56,15 @@ export async function stats(user) {
     ${Object.entries(S).map(([k, n]) => card(n, by(k).length)).join("")}${card("نسبة الإلغاء", pct(by("cancelled").length))}</div>
     ${table("حسب المنتج", o => names[o.pageId] || "صفحة محذوفة")}${table("حسب الولاية", o => o.wilaya)}`;
   };
-  app.innerHTML = `<h1>الإحصائيات</h1><div class="row noprint"><select id="range" class="grow"><option value="0">كل الفترة</option><option value="7">آخر 7 أيام</option><option value="30">آخر 30 يومًا</option></select><button class="btn" id="print">طباعة / PDF</button></div><div id="report"></div>`;
+  app.innerHTML = `<h1>الإحصائيات</h1><div class="row noprint"><select id="range" class="grow"><option value="0">كل الفترة</option><option value="7">آخر 7 أيام</option><option value="30">آخر 30 يومًا</option></select><button class="btn" id="print">طباعة / PDF</button><button class="btn alt" id="png">صورة PNG</button></div><div id="report"></div>`;
   app.querySelector("#range").onchange = e => draw(Number(e.target.value));
   app.querySelector("#print").onclick = () => window.print();
+  app.querySelector("#png").onclick = async () => {
+    await document.fonts.load("700 40px Tajawal", "طلب").catch(() => {});
+    const a = document.createElement("a");
+    a.download = `stats-${new Date().toISOString().slice(0, 10)}.png`;
+    a.href = toPng(app.querySelector("#report")).toDataURL("image/png");
+    a.click();
+  };
   draw(0);
 }
