@@ -14,7 +14,8 @@ export async function orders(user, pageId) {
   ${rows.length ? "" : '<p class="box">لا توجد طلبات بعد. انشر صفحتك وشارك رابطها.</p>'}
   ${rows.map(d => { const o = d.data(); return `<div class="box">
     <b>${esc(o.customerFirstName)} ${esc(o.customerLastName)}</b> — <a dir="ltr" href="tel:${esc(o.phone)}">${esc(o.phone)}</a>
-    <p>${esc(names[o.pageId])} × ${esc(o.quantity)} ${esc(o.color)}</p>
+    <p>${esc(names[o.pageId])} × ${esc(o.quantity)} ${esc(o.color)} ${esc(o.size)}</p>
+    <p>التوصيل: ${esc(o.shippingFee)} — المجموع: <b>${esc(o.total)}</b></p>
     <p>${esc(o.wilaya)}، ${esc(o.commune)}، ${esc(o.address)}</p>
     <p>${esc(o.notes)}</p><small>${o.createdAt.toDate().toLocaleString("ar-DZ")}</small>
     <select data-id="${d.id}">${Object.entries(S).map(([k, v]) => `<option value="${k}" ${k === o.status ? "selected" : ""}>${v}</option>`).join("")}</select></div>`; }).join("")}`;

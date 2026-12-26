@@ -5,9 +5,9 @@ service cloud.firestore {
     function mine(d) { return verified() && d.ownerUid == request.auth.uid; }
     function text(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
     function validPage(d) {
-      return d.keys().hasOnly(['ownerUid','slug','productName','headline','description','images','colors','quantity','price','currency','shippingFee','contactPhone','published','createdAt','updatedAt'])
+      return d.keys().hasOnly(['ownerUid','slug','productName','headline','description','images','colors','colorHex','sizes','shipping','quantity','price','currency','shippingFee','contactPhone','published','createdAt','updatedAt'])
         && text(d.productName, 100) && text(d.headline, 150) && d.description is string && d.description.size() <= 3000
-        && d.images is list && d.images.size() <= 8 && d.colors is list && d.colors.size() <= 12
+        && d.images is list && d.images.size() <= 5 && d.colorHex is list && d.sizes is list && d.sizes.size() <= 15 && d.shipping is map && d.colors is list && d.colors.size() <= 12
         && d.quantity is int && d.quantity >= 0 && d.price is number && d.price >= 0
         && d.shippingFee is number && d.shippingFee >= 0 && d.published is bool;
     }
@@ -36,12 +36,15 @@ service cloud.firestore {
     }
     function validOrder(o) {
       let p = get(/databases/$(db)/documents/pages/$(o.pageId)).data;
-      return o.keys().hasOnly(['pageId','ownerUid','customerFirstName','customerLastName','phone','address','wilaya','commune','quantity','color','notes','status','createdAt'])
+      return o.keys().hasOnly(['pageId','ownerUid','customerFirstName','customerLastName','phone','address','wilaya','commune','quantity','color','size','shippingFee','total','notes','status','createdAt'])
         && p.published == true && o.ownerUid == p.ownerUid
         && text(o.customerFirstName, 60) && text(o.customerLastName, 60) && text(o.address, 60)
         && text(o.wilaya, 60) && text(o.commune, 60) && o.phone.matches('^0[5-7][0-9]{8}$')
         && o.quantity is int && o.quantity >= 1 && o.quantity <= 20 && o.quantity <= p.quantity
         && (p.colors.size() == 0 ? o.color == '' : o.color in p.colors)
+        && (p.sizes.size() == 0 ? o.size == '' : o.size in p.sizes)
+        && o.shippingFee == p.shipping.get(o.wilaya, p.shippingFee)
+        && o.total == p.price * o.quantity + o.shippingFee
         && o.notes is string && o.notes.size() <= 500
         && o.status == 'new' && o.createdAt == request.time;
     }
