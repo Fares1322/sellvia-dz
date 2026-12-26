@@ -17,7 +17,9 @@ async function shrink(file) {
 }
 export async function builder(user, id) {
   app.innerHTML = "<p>جارٍ التحميل…</p>";
-  const p = id ? (await F.getDoc(F.doc(db, "pages", id))).data() : { currency: "دج", quantity: 10, shippingFee: 600 };
+  const p = id ? (await F.getDoc(F.doc(db, "pages", id))).data() : { currency: "دج", quantity: 10 };
+  const me = (await F.getDoc(F.doc(db, "users", user.uid))).data() || {};
+  let publish = false;
   let images = [...(p.images || [])], sizes = [...(p.sizes || [])];
   let colors = (p.colors || []).map((n, i) => ({ n, h: p.colorHex?.[i] || "#888888" }));
   const field = (name, label, extra = "") => `<label>${label}<input name="${name}" value="${esc(p[name])}" ${extra}></label>`;
@@ -34,15 +36,11 @@ export async function builder(user, id) {
     ${field("contactPhone", "هاتف / واتساب *", 'type="tel" dir="ltr"')}
   </div>
   <div class="box"><label>صور المنتج (حتى 5)<input type="file" id="files" accept="image/*" multiple></label><div id="imgs" class="row"></div></div>
-  <div class="box"><b>الألوان</b><div class="row"><input type="color" id="hex" value="#111111"><input id="cname" placeholder="اسم اللون" maxlength="20" class="grow"><button type="button" class="btn alt" id="addc">إضافة</button></div><div id="colors" class="row"></div></div>
+  <div class="box"><b>الألوان</b><div class="row">${[["أسود","#111111"],["أبيض","#ffffff"],["رمادي","#8a8a8a"],["أحمر","#c62828"],["وردي","#e88aa8"],["أزرق","#1e5aa8"],["كحلي","#1b2a4a"],["أخضر","#2e7d4f"],["أصفر","#f2c230"],["برتقالي","#e8742c"],["بني","#7a4a2b"],["بيج","#d9c7a3"]].map(([n,h]) => `<button type="button" class="pick" title="${n}" aria-label="${n}" data-n="${n}" data-h="${h}" style="background:${h}"></button>`).join("")}</div><p>أو أضف لونًا آخر:</p><div class="row"><input type="color" id="hex" value="#111111"><input id="cname" placeholder="اسم اللون" maxlength="20" class="grow"><button type="button" class="btn alt" id="addc">إضافة</button></div><div id="colors" class="row"></div></div>
   <div class="box"><b>المقاسات</b><div class="row">${["S", "M", "L", "XL", "XXL", "38", "39", "40", "41", "42", "43", "44"].map(s => `<button type="button" class="chip" data-size="${s}">${s}</button>`).join("")}</div>
     <div class="row"><input id="sname" placeholder="مقاس آخر" maxlength="15" class="grow"><button type="button" class="btn alt" id="adds">إضافة</button></div><div id="sizes" class="row"></div></div>
-  <div class="box">${field("shippingFee", "سعر التوصيل الافتراضي", 'inputmode="numeric"')}
-    <details><summary class="btn alt mt-2">تسعير التوصيل لكل ولاية</summary>
-    <p>الخانة الفارغة تأخذ السعر الافتراضي، و0 تعني مجاني.</p>
-    ${WILAYAS.map(w => `<div class="row"><span class="grow">${w}</span><input class="fee" inputmode="numeric" data-w="${w}" value="${esc(p.shipping?.[w])}"></div>`).join("")}
-    </details></div>
-  <p><button class="btn">حفظ الصفحة</button> <button type="button" class="btn alt" id="pv">معاينة</button></p>
+  <p class="box">أسعار التوصيل تُضبط من <b>لوحة التحكم ← الإعدادات</b>.</p>
+  <p><button class="btn" id="savepub">حفظ ونشر</button> <button class="btn alt">حفظ كمسودة</button> <button type="button" class="btn alt" id="pv">معاينة</button></p>
   </form><div id="preview"></div>`;
   const form = app.querySelector("form"), $ = s => app.querySelector(s);
   const draw = () => {
@@ -55,6 +53,8 @@ export async function builder(user, id) {
     const b = e.target.closest("button");
     if (!b) return;
     const d = b.dataset;
+    if (b.type === "submit") publish = b.id === "savepub";
+    if (d.n && !colors.some(c => c.n === d.n) && colors.length < 12) { colors.push({ n: d.n, h: d.h }); draw(); }
     if (d.img) { images.splice(d.img, 1); draw(); }
     if (d.color) { colors.splice(d.color, 1); draw(); }
     if (d.del) { sizes.splice(d.del, 1); draw(); }
@@ -76,14 +76,13 @@ export async function builder(user, id) {
   };
   const num = v => Number(digits(v).trim() || 0);
   const read = () => {
-    const d = Object.fromEntries(new FormData(form)), shipping = {};
-    app.querySelectorAll(".fee").forEach(i => { if (i.value.trim()) shipping[i.dataset.w] = num(i.value); });
+    const d = Object.fromEntries(new FormData(form));
     return {
       slug: d.slug.toLowerCase().trim().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "").slice(0, 40),
       productName: d.productName.trim(), headline: d.headline.trim(), description: d.description.trim(),
-      images, colors: colors.map(c => c.n), colorHex: colors.map(c => c.h), sizes, shipping,
+      images, colors: colors.map(c => c.n), colorHex: colors.map(c => c.h), sizes, shipping: me.shipping || {}, fbPixel: me.fbPixel || "", ttPixel: me.ttPixel || "",
       quantity: Math.floor(num(d.quantity)), price: num(d.price), currency: d.currency.trim() || "دج",
-      shippingFee: num(d.shippingFee), contactPhone: digits(d.contactPhone).replace(/[^0-9+]/g, "")
+      shippingFee: me.shippingFee ?? 600, contactPhone: digits(d.contactPhone).replace(/[^0-9+]/g, "")
     };
   };
   $("#pv").onclick = () => {
@@ -96,16 +95,16 @@ export async function builder(user, id) {
     const data = { ...read(), updatedAt: F.serverTimestamp() };
     const bad = !data.productName ? "اكتب اسم المنتج" : !data.headline ? "اكتب العنوان الرئيسي"
       : !(data.price > 0) ? "اكتب سعرًا صحيحًا" : !(data.quantity >= 0) ? "المخزون غير صحيح"
-      : !(data.shippingFee >= 0) || Object.values(data.shipping).some(v => !(v >= 0)) ? "سعر توصيل غير صحيح"
       : !/^\+?[0-9]{9,15}$/.test(data.contactPhone) ? "رقم الهاتف غير صحيح" : "";
     if (bad) return toast(bad, false);
+    if (publish) data.published = true;
     try {
       if (id) { data.slug = p.slug; await F.updateDoc(F.doc(db, "pages", id), data); }
       else {
         if (data.slug.length < 3) data.slug = "p-" + Math.random().toString(36).slice(2, 8);
         if ((await F.getDoc(F.doc(db, "slugs", data.slug))).exists()) return toast("اسم الرابط مستخدم، اختر غيره", false);
         const ref = F.doc(F.collection(db, "pages")), batch = F.writeBatch(db);
-        batch.set(ref, { ...data, ownerUid: user.uid, published: false, createdAt: F.serverTimestamp() });
+        batch.set(ref, { ...data, ownerUid: user.uid, published: publish, createdAt: F.serverTimestamp() });
         batch.set(F.doc(db, "slugs", data.slug), { pageId: ref.id, ownerUid: user.uid });
         await batch.commit();
       }
@@ -113,7 +112,7 @@ export async function builder(user, id) {
       if (e.code === "permission-denied") throw new Error("رفض Firebase الحفظ: انشر ملف firestore.rules الجديد في Console");
       throw e;
     }
-    toast("تم الحفظ، اضغط نشر"); location.hash = "#/dashboard";
+    toast(publish ? "تم النشر" : "تم حفظ المسودة"); location.hash = "#/dashboard";
   });
   draw();
 }

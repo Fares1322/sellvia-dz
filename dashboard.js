@@ -4,7 +4,7 @@ export async function dashboard(user) {
   app.innerHTML = "<p>جارٍ التحميل…</p>";
   const snap = await F.getDocs(F.query(F.collection(db, "pages"), F.where("ownerUid", "==", user.uid)));
   app.innerHTML = `<h1>صفحاتي</h1>
-  <a class="btn" href="#/new">إنشاء صفحة هبوط جديدة</a> <a class="btn alt" href="#/orders">طلباتي</a> <button class="btn alt" id="out">خروج</button>
+  <a class="btn" href="#/new">إنشاء صفحة هبوط جديدة</a> <a class="btn alt" href="#/orders">طلباتي</a> <a class="btn alt" href="#/settings">الإعدادات</a> <button class="btn alt" id="out">خروج</button>
   ${snap.empty ? '<p class="box">لا توجد صفحات بعد. أنشئ أول صفحة لمنتجك.</p>' : ""}
   ${snap.docs.map(d => { const p = d.data(); return `<div class="box">
     <b>${esc(p.productName)}</b> (${p.published ? "منشورة" : "مسودة"})
@@ -23,6 +23,6 @@ export async function dashboard(user) {
         await F.updateDoc(F.doc(db, "pages", pub), { published: on !== "true", updatedAt: F.serverTimestamp() });
         dashboard(user);
       }
-    } catch (err) { F.toast(F.errorText(err), false); }
+    } catch (err) { e.target.disabled = false; F.toast(err.code === "permission-denied" ? "رفض Firebase النشر: انشر ملف firestore.rules الأخير" : F.errorText(err), false); }
   };
 }

@@ -28,6 +28,14 @@ export function onSubmit(form, fn) {
     finally { b.disabled = false; }
   };
 }
+// طلب إلى الـWorker (رابطه في config.json)
+export async function callWorker(path, data) {
+  const { notifyUrl } = await (await fetch("config.json", { cache: "no-store" })).json();
+  if (!notifyUrl) return null;
+  const r = await fetch(notifyUrl.replace(/\/$/, "") + path, { method: "POST", body: JSON.stringify(data), keepalive: true });
+  if (!r.ok) throw new Error("تعذر الاتصال بخدمة الإشعارات");
+  return r.json();
+}
 export const errorText = e => ({
   "auth/email-already-in-use": "البريد مستخدم من قبل",
   "auth/invalid-credential": "البريد أو كلمة المرور غير صحيحة",

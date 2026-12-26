@@ -1,4 +1,5 @@
 import * as F from "./core.js";
+import { exportLabel } from "./label.js";
 const { app, db, esc } = F;
 const S = { new: "جديد", confirmed: "مؤكد", shipped: "مرسل", delivered: "مسلّم", cancelled: "ملغى" };
 export async function orders(user, pageId) {
@@ -8,19 +9,28 @@ export async function orders(user, pageId) {
   const [snap, pages] = await Promise.all([
     F.getDocs(F.query(F.collection(db, "orders"), ...cond)),
     F.getDocs(F.query(F.collection(db, "pages"), F.where("ownerUid", "==", user.uid)))]);
-  const names = Object.fromEntries(pages.docs.map(d => [d.id, d.data().productName]));
+  const byId = Object.fromEntries(pages.docs.map(d => [d.id, d.data()]));
   const rows = snap.docs.sort((a, b) => b.data().createdAt - a.data().createdAt);
   app.innerHTML = `<a href="#/dashboard">رجوع</a><h1>الطلبات (${rows.length})</h1>
   ${rows.length ? "" : '<p class="box">لا توجد طلبات بعد. انشر صفحتك وشارك رابطها.</p>'}
   ${rows.map(d => { const o = d.data(); return `<div class="box">
     <b>${esc(o.customerFirstName)} ${esc(o.customerLastName)}</b> — <a dir="ltr" href="tel:${esc(o.phone)}">${esc(o.phone)}</a>
-    <p>${esc(names[o.pageId])} × ${esc(o.quantity)} ${esc(o.color)} ${esc(o.size)}</p>
+    <p>${esc(byId[o.pageId]?.productName)} × ${esc(o.quantity)} ${esc(o.color)} ${esc(o.size)}</p>
     <p>التوصيل: ${esc(o.shippingFee)} — المجموع: <b>${esc(o.total)}</b></p>
     <p>${esc(o.wilaya)}، ${esc(o.commune)}، ${esc(o.address)}</p>
     <p>${esc(o.notes)}</p><small>${o.createdAt.toDate().toLocaleString("ar-DZ")}</small>
-    <select data-id="${d.id}">${Object.entries(S).map(([k, v]) => `<option value="${k}" ${k === o.status ? "selected" : ""}>${v}</option>`).join("")}</select></div>`; }).join("")}`;
+    <select data-id="${d.id}">${Object.entries(S).map(([k, v]) => `<option value="${k}" ${k === o.status ? "selected" : ""}>${v}</option>`).join("")}</select>
+    <div class="row"><button class="btn alt" data-label="png" data-order="${d.id}">ملصق PNG</button><button class="btn alt" data-label="pdf" data-order="${d.id}">ملصق PDF</button></div></div>`; }).join("")}`;
+  app.onclick = async e => {
+    const { label, order } = e.target.dataset;
+    if (!label) return;
+    const o = rows.find(d => d.id === order).data();
+    try { await exportLabel(o, byId[o.pageId], order, label, user.displayName || "Sellvia DZ"); }
+    catch (err) { console.error(err); F.toast("تعذر إنشاء الملصق", false); }
+  };
   app.onchange = async e => {
-    try { await F.updateDoc(F.doc(db, "orders", e.target.dataset.id), { status: e.target.value }); F.toast("تم تحديث الحالة"); }
+    try { await F.updateDoc(F.doc(db, "orders", e.target.dataset.id), { status: e.target.value }); F.toast("تم تحديث الحالة");
+      F.callWorker("/status", { orderId: e.target.dataset.id, idToken: await user.getIdToken() }).catch(x => F.toast(x.message, false)); }
     catch (err) { F.toast(F.errorText(err), false); }
   };
 }

@@ -29,3 +29,4 @@ input.fee{width:100px}
 .sz input:checked+span{background:#0f5e55;color:#fff}
 .sw input:focus-visible+span,.sz input:focus-visible+span{box-shadow:0 0 0 3px #f2a93b}
 .total{background:#f1f5f3;border-radius:8px;padding:12px;margin:12px 0}
+.pick{width:38px;height:38px;border-radius:50%;border:1px solid #888}

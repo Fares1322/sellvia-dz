@@ -1,4 +1,5 @@
 import * as F from "./core.js";
+import { startPixels, trackOrder } from "./pixel.js";
 import { USE_69_WILAYAS } from "./firebase-config.js";
 const { app, db, esc } = F;
 export const WILAYAS = "أدرار,الشلف,الأغواط,أم البواقي,باتنة,بجاية,بسكرة,بشار,البليدة,البويرة,تمنراست,تبسة,تلمسان,تيارت,تيزي وزو,الجزائر,الجلفة,جيجل,سطيف,سعيدة,سكيكدة,سيدي بلعباس,عنابة,قالمة,قسنطينة,المدية,مستغانم,المسيلة,معسكر,ورقلة,وهران,البيض,إليزي,برج بوعريريج,بومرداس,الطارف,تندوف,تيسمسيلت,الوادي,خنشلة,سوق أهراس,تيبازة,ميلة,عين الدفلى,النعامة,عين تموشنت,غرداية,غليزان,تيميمون,برج باجي مختار,أولاد جلال,بني عباس,عين صالح,عين قزام,تقرت,جانت,المغير,المنيعة".split(",");
@@ -46,24 +47,13 @@ export function bindView(root, p) {
   form.onsubmit = e => { e.preventDefault(); F.toast("هذه معاينة، لا يُرسل الطلب"); };
   update();
 }
-
-// إشعار صاحب المتجر عبر Worker. لا نوقف تأكيد الطلب إذا تعذر الإشعار.
+// إشعار التاجر؛ فشله لا يؤثر على الطلب
 async function notifySeller(orderId) {
-  try {
-    const configResponse = await fetch("config.json", { cache: "no-store" });
-    if (!configResponse.ok) throw new Error("تعذر تحميل config.json");
-    const { notifyUrl } = await configResponse.json();
-    if (!notifyUrl) return;
-    const response = await fetch(`${notifyUrl.replace(/\/$/, "")}/notify`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId }),
-      keepalive: true
-    });
-    if (!response.ok) console.warn("Telegram notification failed:", response.status, await response.text());
-  } catch (error) { console.warn("Telegram notification error:", error); }
+  for (const wait of [0, 3000, 10000]) {
+    await new Promise(r => setTimeout(r, wait));
+    try { await F.callWorker("/notify", { orderId }); return; } catch (e) { console.warn(e.message); }
+  }
 }
-
 export async function publicPage(slug) {
   app.innerHTML = "<p>جارٍ التحميل…</p>";
   let id, p;
@@ -74,6 +64,7 @@ export async function publicPage(slug) {
   } catch { app.innerHTML = '<p class="box">هذه الصفحة غير متاحة.</p>'; return; }
   app.innerHTML = productView(p) + orderForm(p);
   bindView(app, p);
+  startPixels(p);
   const form = app.querySelector("form.order");
   if (form) F.onSubmit(form, async ({ website, ...d }) => {
     if (website) return;
@@ -81,8 +72,8 @@ export async function publicPage(slug) {
     const quantity = Number(d.quantity), shippingFee = feeFor(p, d.wilaya);
     const order = await F.addDoc(F.collection(db, "orders"), { ...d, color: d.color || "", size: d.size || "", quantity, shippingFee,
       total: p.price * quantity + shippingFee, pageId: id, ownerUid: p.ownerUid, status: "new", createdAt: F.serverTimestamp() });
-    // أرسل إشعار تيليغرام بعد حفظ الطلب؛ فشل الإشعار لا يلغي الطلب.
     notifySeller(order.id);
+    trackOrder(p, p.price * quantity + shippingFee);
     form.outerHTML = '<p class="box text-teal-800 font-extrabold">وصلنا طلبك. سنتصل بك لتأكيده.</p>';
   });
 }

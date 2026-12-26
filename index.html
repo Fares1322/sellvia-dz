@@ -40,44 +40,13 @@ input.fee{width:100px}
 .sw input:focus-visible+span,.sz input:focus-visible+span{box-shadow:0 0 0 3px #f2a93b}
 .total{background:#f1f5f3;border-radius:8px;padding:12px;margin:12px 0}
 .pick{width:38px;height:38px;border-radius:50%;border:1px solid #888}
-
-/* Sellvia DZ Premium UI refresh — presentation layer only */
-:root{--ink:#142b36;--muted:#637681;--brand:#087e78;--brand2:#0b625e;--gold:#d8a94f;--paper:#f4f7f7;--line:#e3ebeb;--shadow:0 18px 55px rgba(17,48,57,.09)}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{font-family:'Tajawal',system-ui,sans-serif!important;background:var(--paper)!important;color:var(--ink)!important;line-height:1.75}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 90% 0%,rgba(8,126,120,.09),transparent 34%),radial-gradient(ellipse at 0% 55%,rgba(216,169,79,.07),transparent 28%)}
-header{max-width:1180px!important;padding:18px 24px!important;margin:auto!important}header img{height:48px!important;max-width:190px;object-fit:contain}
-#app{max-width:1180px!important;min-height:66vh;padding:24px!important}
-#app>section:first-child{position:relative;overflow:hidden;isolation:isolate;margin:12px 0 28px;padding:clamp(28px,6vw,76px)!important;border-radius:30px;background:linear-gradient(125deg,#102f3b 0%,#145b5a 60%,#087e78 100%);color:#fff;box-shadow:0 24px 65px rgba(13,68,70,.2)}
-#app>section:first-child:before{content:"";position:absolute;z-index:-1;width:390px;height:390px;border:1px solid rgba(255,255,255,.14);border-radius:50%;inset-inline-end:-90px;top:-150px;box-shadow:0 0 0 42px rgba(255,255,255,.035),0 0 0 90px rgba(255,255,255,.025)}
-#app>section:first-child:after{content:"SELLVIA DZ  •  SMART COMMERCE";display:inline-block;margin-top:34px;padding:8px 14px;border:1px solid rgba(255,255,255,.25);border-radius:99px;color:#f5d99c;font-size:12px;letter-spacing:1.2px;direction:ltr}
-#app>section:first-child h1{max-width:720px;font-size:clamp(2rem,5vw,3.8rem)!important;line-height:1.25;margin:0 0 18px!important;color:#fff}
-#app>section:first-child p{max-width:640px;color:rgba(255,255,255,.8);font-size:clamp(1rem,2vw,1.25rem);margin-bottom:28px}
-#app>section:first-child .btn{margin:5px 8px 5px 0;min-width:150px;text-align:center}
-.btn,button.btn{border:0!important;border-radius:13px!important;padding:12px 20px!important;background:linear-gradient(135deg,var(--brand),var(--brand2))!important;color:white!important;font-weight:800!important;box-shadow:0 7px 18px rgba(8,126,120,.17);transition:transform .18s,box-shadow .18s}
-.btn:hover,button.btn:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(8,126,120,.22)}.btn.alt{background:#eaf2f1!important;color:#17534f!important;box-shadow:none!important;border:1px solid #dce9e7!important}
-.box{border:1px solid var(--line)!important;border-radius:20px!important;padding:22px!important;margin:16px 0!important;background:rgba(255,255,255,.96)!important;box-shadow:0 8px 28px rgba(23,55,64,.045)!important}
-h1{color:var(--ink);font-size:clamp(1.45rem,3vw,2rem)!important;line-height:1.35}
-input,select,textarea{border:1px solid #dce6e6!important;border-radius:12px!important;padding:12px 14px!important;background:#fff!important;color:var(--ink)!important;outline:none;transition:border .2s,box-shadow .2s}
-input:focus,select:focus,textarea:focus{border-color:#0b9189!important;box-shadow:0 0 0 4px rgba(8,126,120,.1)!important}
-label{font-weight:700!important;color:#344e57;margin:14px 0 6px!important}
-.chip{border:1px solid #dce6e6!important;border-radius:999px!important;padding:8px 16px!important;color:#35545b}.chip.on{background:var(--brand)!important;color:#fff!important}
-.price{color:var(--brand)!important;font-size:2.15rem!important}.hero{border-radius:18px!important;background:#f0f4f3!important;max-height:560px;object-fit:contain!important}
-.total{background:#eaf5f3!important;border:1px solid #d7ebe7;border-radius:14px!important}
-#toast{z-index:50;border-radius:14px!important;box-shadow:var(--shadow)}
-footer{color:#75878d!important;border-top:1px solid var(--line);margin-top:40px;background:rgba(255,255,255,.6)}
-#app a:not(.btn){color:var(--brand2);font-weight:700}
-#app table{width:100%}#app details{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fbfdfd}
-#app summary{cursor:pointer;font-weight:800}
-#app .thumb{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:white}
-@media(max-width:640px){header{padding:14px 16px!important}#app{padding:12px!important}#app>section:first-child{border-radius:22px;padding:30px 22px!important}#app>section:first-child .btn{display:block;width:100%;margin:9px 0} .box{padding:16px!important;border-radius:16px!important} .row{gap:7px}}
-
 </style>
 </head>
 <body class="bg-stone-50 text-slate-800">
 <header class="max-w-3xl mx-auto px-4 pt-4"><a href="#/" class="inline-block"><img src="logo.svg" alt="Sellvia DZ" class="h-10"></a></header>
 <main id="app" class="max-w-3xl mx-auto p-4"></main>
 <div id="toast" role="status"></div>
-<footer class="text-center text-sm p-4">Sellvia DZ — منصة التجارة الذكية</footer>
+<footer class="text-center text-sm p-4">Sellvia DZ — الإصدار 7</footer>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -119,6 +88,14 @@ function onSubmit(form, fn) {
     finally { b.disabled = false; }
   };
 }
+// طلب إلى الـWorker (رابطه في config.json)
+async function callWorker(path, data) {
+  const { notifyUrl } = await (await fetch("config.json", { cache: "no-store" })).json();
+  if (!notifyUrl) return null;
+  const r = await fetch(notifyUrl.replace(/\/$/, "") + path, { method: "POST", body: JSON.stringify(data), keepalive: true });
+  if (!r.ok) throw new Error("تعذر الاتصال بخدمة الإشعارات");
+  return r.json();
+}
 const errorText = e => ({
   "auth/email-already-in-use": "البريد مستخدم من قبل",
   "auth/invalid-credential": "البريد أو كلمة المرور غير صحيحة",
@@ -126,7 +103,7 @@ const errorText = e => ({
   "auth/too-many-requests": "محاولات كثيرة، انتظر قليلًا",
   "permission-denied": "غير مسموح بهذه العملية"
 })[e.code] || e.message || "حدث خطأ، حاول مجددًا";
-return {app,auth,db,esc,link,toast,onSubmit,errorText};
+return {app,auth,db,esc,link,toast,onSubmit,errorText,callWorker};
 })() };
 const {startPixels,trackOrder} = (() => {
 // Pixel فيسبوك وتيك توك (في الصفحة العامة فقط)
@@ -207,10 +184,10 @@ function bindView(root, p) {
 }
 // إشعار التاجر؛ فشله لا يؤثر على الطلب
 async function notifySeller(orderId) {
-  try {
-    const { notifyUrl } = await (await fetch("config.json", { cache: "no-store" })).json();
-    if (notifyUrl) await fetch(`${notifyUrl.replace(/\/$/, "")}/notify`, { method: "POST", body: JSON.stringify({ orderId }), keepalive: true });
-  } catch (e) { console.warn(e); }
+  for (const wait of [0, 3000, 10000]) {
+    await new Promise(r => setTimeout(r, wait));
+    try { await F.callWorker("/notify", { orderId }); return; } catch (e) { console.warn(e.message); }
+  }
 }
 async function publicPage(slug) {
   app.innerHTML = "<p>جارٍ التحميل…</p>";
@@ -369,7 +346,14 @@ async function settings(user) {
   <label>Facebook Pixel ID<input name="fb" dir="ltr" inputmode="numeric" value="${esc(me.fbPixel)}"></label>
   <label>TikTok Pixel ID<input name="tt" dir="ltr" value="${esc(me.ttPixel)}"></label>
   <label>Telegram Chat ID (أرسل /start للبوت لتحصل عليه)<input name="tg" dir="ltr" value="${esc(me.telegramChatId)}"></label>
+  <p><button type="button" class="btn alt" id="tglink">ربط تيليغرام</button> <span id="tgout"></span></p>
   <button class="btn w-full mt-3">حفظ الإعدادات</button></form>`;
+  app.querySelector("#tglink").onclick = async () => {
+    try {
+      const r = await F.callWorker("/link", { idToken: await user.getIdToken() });
+      app.querySelector("#tgout").innerHTML = `<a class="btn" target="_blank" rel="noopener" href="${esc(r.url)}">فتح تيليغرام (صالح 10 دقائق)</a>`;
+    } catch (e) { toast(e.message, false); }
+  };
   F.onSubmit(app.querySelector("form"), async d => {
     const shipping = {}, shippingFee = num(d.def);
     app.querySelectorAll(".fee").forEach(i => { if (i.value.trim()) shipping[i.dataset.w] = num(i.value); });
@@ -559,7 +543,8 @@ async function orders(user, pageId) {
     catch (err) { console.error(err); F.toast("تعذر إنشاء الملصق", false); }
   };
   app.onchange = async e => {
-    try { await F.updateDoc(F.doc(db, "orders", e.target.dataset.id), { status: e.target.value }); F.toast("تم تحديث الحالة"); }
+    try { await F.updateDoc(F.doc(db, "orders", e.target.dataset.id), { status: e.target.value }); F.toast("تم تحديث الحالة");
+      F.callWorker("/status", { orderId: e.target.dataset.id, idToken: await user.getIdToken() }).catch(x => F.toast(x.message, false)); }
     catch (err) { F.toast(F.errorText(err), false); }
   };
 }
@@ -578,16 +563,10 @@ async function route() {
     if (page === "login" || page === "register") return authPage(page === "register");
     const guarded = { dashboard: () => dashboard(user), new: () => builder(user), edit: () => builder(user, arg), orders: () => orders(user, arg), settings: () => settings(user) }[page];
     if (guarded) return user ? await guarded() : (location.hash = "#/login");
-    app.innerHTML = `<section class="py-12"><div style="max-width:760px;position:relative;z-index:1"><div style="color:#f5d99c;font-weight:800;margin-bottom:16px">منصة التجارة الذكية في الجزائر</div><h1 class="!text-4xl">حوّل منتجاتك إلى طلبات… بكل سهولة</h1>
-      <p class="mb-6">أنشئ صفحة بيع احترافية لمنتجك، شارك رابطها مع عملائك، وتابع طلبات الدفع عند الاستلام من لوحة واحدة.</p>
-      <a class="btn" href="#/${user ? "dashboard" : "register"}">${user ? "افتح لوحة التحكم" : "ابدأ مجاناً"}</a>
-      ${user ? "" : '<a class="btn alt" href="#/login">تسجيل الدخول</a>'}</div></section>
-      <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin:22px 0 34px">
-      <article class="box" style="margin:0!important"><div style="font-size:28px">🛍️</div><h2 style="font-size:19px;font-weight:800">صفحات بيع جذابة</h2><p style="color:#637681">اعرض صور المنتج وتفاصيله وسعره ومقاساته في صفحة مخصصة.</p></article>
-      <article class="box" style="margin:0!important"><div style="font-size:28px">📦</div><h2 style="font-size:19px;font-weight:800">إدارة الطلبات</h2><p style="color:#637681">استقبل بيانات العملاء وتابع حالة كل طلب من مكان واحد.</p></article>
-      <article class="box" style="margin:0!important"><div style="font-size:28px">🔔</div><h2 style="font-size:19px;font-weight:800">تنبيهات تيليغرام</h2><p style="color:#637681">ابقَ على اطلاع بالطلبات الجديدة عبر إشعارات البوت.</p></article>
-      <article class="box" style="margin:0!important"><div style="font-size:28px">🚚</div><h2 style="font-size:19px;font-weight:800">الدفع عند الاستلام</h2><p style="color:#637681">نموذج طلب مناسب للتجارة الإلكترونية والتوصيل داخل الجزائر.</p></article></section>
-      <section class="box" style="text-align:center;padding:28px!important"><h2 style="font-size:24px;font-weight:800">كل أدوات البيع الأساسية في مكان واحد</h2><p style="color:#637681;margin:8px 0 18px">ابدأ بإنشاء حسابك، ثم أنشئ أول صفحة منتج وشارك رابطها مع زبائنك.</p><a class="btn" href="#/${user ? "dashboard" : "register"}">${user ? "الانتقال إلى لوحة التحكم" : "إنشاء حساب جديد"}</a></section>`;
+    app.innerHTML = `<section class="py-12"><h1 class="!text-4xl">بِع منتجك بالدفع عند الاستلام</h1>
+      <p class="mb-6">أنشئ صفحة لمنتجك، شارك رابطها، واستقبل الطلبات في مكان واحد.</p>
+      <a class="btn" href="#/${user ? "dashboard" : "register"}">${user ? "لوحة التحكم" : "إنشاء حساب"}</a>
+      ${user ? "" : '<a class="btn alt" href="#/login">تسجيل الدخول</a>'}</section>`;
   } catch (e) { console.error(e); F.toast(F.errorText(e), false); }
 }
 addEventListener("hashchange", route);
