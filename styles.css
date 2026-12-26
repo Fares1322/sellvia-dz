@@ -58,3 +58,11 @@ table{width:100%;border-collapse:collapse}
 td,th{border-bottom:1px solid var(--bd);padding:6px;text-align:start}
 @media print{:root,:root[data-mode=dark]{--bg:#fff;--card:#fff;--tx:#000;--bd:#bbb;color-scheme:light}header,#side,#shade,#bottom,#toast,footer,.noprint{display:none!important}body.nav{padding:0}.box,tr{break-inside:avoid}}
 :root[data-mode=dark] :is(.brand,.stats b,.price,#bottom a.on,.text-teal-800){color:color-mix(in srgb,var(--p) 45%,#fff)}
+.card{display:flex;width:100%;gap:12px;align-items:center;text-align:start;font-size:1.05rem}
+.card>span:first-child{font-size:1.6rem}
+.card .grow{flex:1}
+.card small{display:block;opacity:.7}
+.wr[hidden]{display:none}
+dialog{width:min(460px,94vw);max-height:85vh;overflow:auto;border:1px solid var(--bd);border-radius:16px;padding:16px;background:var(--card);color:var(--tx)}
+dialog::backdrop{background:#0009}
+*{box-sizing:border-box}

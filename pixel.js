@@ -1,5 +1,6 @@
 // Pixel فيسبوك وتيك توك (في الصفحة العامة فقط)
 export function startPixels(p) {
+  startGoogle(p);
   if (/^\d{10,20}$/.test(p.fbPixel || "")) {
     if (!window.fbq) {
       const f = window.fbq = function () { f.callMethod ? f.callMethod.apply(f, arguments) : f.queue.push(arguments); };
@@ -19,8 +20,23 @@ export function startPixels(p) {
     ttq.page(); ttq.track("ViewContent", { content_name: p.productName, value: p.price, currency: "DZD" });
   }
 }
+export function startGoogle(p) {
+  if (!/^(G-[A-Z0-9]{6,15}|AW-\d{8,15})$/.test(p.gPixel || "")) return;
+  if (!window.gtag) {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    gtag("js", new Date());
+    load(`https://www.googletagmanager.com/gtag/js?id=${p.gPixel}`);
+  }
+  gtag("config", p.gPixel);
+  gtag("event", "view_item", { value: p.price, currency: "DZD", items: [{ item_name: p.productName }] });
+}
 export function trackOrder(p, value) {
   const data = { content_name: p.productName, value, currency: "DZD" };
+  if (p.gPixel) {
+    window.gtag?.("event", "purchase", { value, currency: "DZD", transaction_id: String(Date.now()), items: [{ item_name: p.productName }] });
+    if (p.gPixel.startsWith("AW-") && p.gLabel) window.gtag?.("event", "conversion", { send_to: `${p.gPixel}/${p.gLabel}`, value, currency: "DZD" });
+  }
   if (p.fbPixel) window.fbq?.("track", "Purchase", data);
   if (p.ttPixel) window.ttq?.track("PlaceAnOrder", data);
 }

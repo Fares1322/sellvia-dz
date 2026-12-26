@@ -68,6 +68,14 @@ table{width:100%;border-collapse:collapse}
 td,th{border-bottom:1px solid var(--bd);padding:6px;text-align:start}
 @media print{:root,:root[data-mode=dark]{--bg:#fff;--card:#fff;--tx:#000;--bd:#bbb;color-scheme:light}header,#side,#shade,#bottom,#toast,footer,.noprint{display:none!important}body.nav{padding:0}.box,tr{break-inside:avoid}}
 :root[data-mode=dark] :is(.brand,.stats b,.price,#bottom a.on,.text-teal-800){color:color-mix(in srgb,var(--p) 45%,#fff)}
+.card{display:flex;width:100%;gap:12px;align-items:center;text-align:start;font-size:1.05rem}
+.card>span:first-child{font-size:1.6rem}
+.card .grow{flex:1}
+.card small{display:block;opacity:.7}
+.wr[hidden]{display:none}
+dialog{width:min(460px,94vw);max-height:85vh;overflow:auto;border:1px solid var(--bd);border-radius:16px;padding:16px;background:var(--card);color:var(--tx)}
+dialog::backdrop{background:#0009}
+*{box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -75,7 +83,7 @@ td,th{border-bottom:1px solid var(--bd);padding:6px;text-align:start}
 <aside id="side"></aside><div id="shade"></div><nav id="bottom" class="noprint"></nav>
 <main id="app" class="max-w-3xl mx-auto p-4"></main>
 <div id="toast" role="status"></div>
-<footer class="text-center text-sm p-4">Sellvia DZ — الإصدار 8</footer>
+<footer class="text-center text-sm p-4">Sellvia DZ — الإصدار 9</footer>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -134,9 +142,10 @@ const errorText = e => ({
 })[e.code] || e.message || "حدث خطأ، حاول مجددًا";
 return {app,auth,db,esc,link,toast,onSubmit,errorText,callWorker};
 })() };
-const {startPixels,trackOrder} = (() => {
+const {startPixels,startGoogle,trackOrder} = (() => {
 // Pixel فيسبوك وتيك توك (في الصفحة العامة فقط)
 function startPixels(p) {
+  startGoogle(p);
   if (/^\d{10,20}$/.test(p.fbPixel || "")) {
     if (!window.fbq) {
       const f = window.fbq = function () { f.callMethod ? f.callMethod.apply(f, arguments) : f.queue.push(arguments); };
@@ -156,13 +165,28 @@ function startPixels(p) {
     ttq.page(); ttq.track("ViewContent", { content_name: p.productName, value: p.price, currency: "DZD" });
   }
 }
+function startGoogle(p) {
+  if (!/^(G-[A-Z0-9]{6,15}|AW-\d{8,15})$/.test(p.gPixel || "")) return;
+  if (!window.gtag) {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    gtag("js", new Date());
+    load(`https://www.googletagmanager.com/gtag/js?id=${p.gPixel}`);
+  }
+  gtag("config", p.gPixel);
+  gtag("event", "view_item", { value: p.price, currency: "DZD", items: [{ item_name: p.productName }] });
+}
 function trackOrder(p, value) {
   const data = { content_name: p.productName, value, currency: "DZD" };
+  if (p.gPixel) {
+    window.gtag?.("event", "purchase", { value, currency: "DZD", transaction_id: String(Date.now()), items: [{ item_name: p.productName }] });
+    if (p.gPixel.startsWith("AW-") && p.gLabel) window.gtag?.("event", "conversion", { send_to: `${p.gPixel}/${p.gLabel}`, value, currency: "DZD" });
+  }
   if (p.fbPixel) window.fbq?.("track", "Purchase", data);
   if (p.ttPixel) window.ttq?.track("PlaceAnOrder", data);
 }
 function load(src) { const s = document.createElement("script"); s.async = true; s.src = src; document.head.append(s); }
-return {startPixels,trackOrder};
+return {startPixels,startGoogle,trackOrder};
 })();
 const {WILAYAS,productView,orderForm,bindView,publicPage} = (() => {
 const { app, db, esc } = F;
@@ -324,7 +348,7 @@ async function builder(user, id) {
     return {
       slug: d.slug.toLowerCase().trim().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "").slice(0, 40),
       productName: d.productName.trim(), headline: d.headline.trim(), description: d.description.trim(),
-      images, colors: colors.map(c => c.n), colorHex: colors.map(c => c.h), sizes, shipping: me.shipping || {}, fbPixel: me.fbPixel || "", ttPixel: me.ttPixel || "",
+      images, colors: colors.map(c => c.n), colorHex: colors.map(c => c.h), sizes, shipping: me.shipping || {}, fbPixel: me.fbPixel || "", ttPixel: me.ttPixel || "", gPixel: me.gPixel || "", gLabel: me.gLabel || "",
       quantity: Math.floor(num(d.quantity)), price: num(d.price), currency: d.currency.trim() || "دج",
       shippingFee: me.shippingFee ?? 600, contactPhone: digits(d.contactPhone).replace(/[^0-9+]/g, "")
     };
@@ -365,37 +389,68 @@ return {builder};
 const {settings} = (() => {
 const { app, db, esc, toast } = F;
 const num = v => Number(String(v).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).trim());
+const CARDS = [["ship", "🚚", "أسعار التوصيل", "سعر افتراضي وسعر لكل ولاية"], ["fb", "📘", "فيسبوك بيكسل", ""], ["tt", "🎵", "تيك توك بيكسل", ""], ["g", "🔎", "جوجل بيكسل", ""], ["tg", "✈️", "ربط تيليغرام", "إشعارات الطلبات وأوامر البوت"]];
 async function settings(user) {
   app.innerHTML = "<p>جارٍ التحميل…</p>";
   const me = (await F.getDoc(F.doc(db, "users", user.uid))).data() || {};
-  app.innerHTML = `<a href="#/dashboard">رجوع</a><h1>الإعدادات</h1>
-  <form class="box" novalidate><p>تُطبَّق على كل صفحاتك. الخانة الفارغة تأخذ السعر الافتراضي، و0 تعني مجاني.</p>
-  <label>السعر الافتراضي<input name="def" inputmode="numeric" value="${esc(me.shippingFee ?? 600)}"></label>
-  ${WILAYAS.map(w => `<div class="row"><span class="grow">${w}</span><input class="fee" inputmode="numeric" data-w="${w}" value="${esc(me.shipping?.[w])}"></div>`).join("")}
-  <label>Facebook Pixel ID<input name="fb" dir="ltr" inputmode="numeric" value="${esc(me.fbPixel)}"></label>
-  <label>TikTok Pixel ID<input name="tt" dir="ltr" value="${esc(me.ttPixel)}"></label>
-  <label>Telegram Chat ID (أرسل /start للبوت لتحصل عليه)<input name="tg" dir="ltr" value="${esc(me.telegramChatId)}"></label>
-  <p><button type="button" class="btn alt" id="tglink">ربط تيليغرام</button> <span id="tgout"></span></p>
-  <button class="btn w-full mt-3">حفظ الإعدادات</button></form>`;
-  app.querySelector("#tglink").onclick = async () => {
-    try {
-      const r = await F.callWorker("/link", { idToken: await user.getIdToken() });
-      app.querySelector("#tgout").innerHTML = `<a class="btn" target="_blank" rel="noopener" href="${esc(r.url)}">فتح تيليغرام (صالح 10 دقائق)</a>`;
-    } catch (e) { toast(e.message, false); }
-  };
-  F.onSubmit(app.querySelector("form"), async d => {
-    const shipping = {}, shippingFee = num(d.def);
-    app.querySelectorAll(".fee").forEach(i => { if (i.value.trim()) shipping[i.dataset.w] = num(i.value); });
-    if ([shippingFee, ...Object.values(shipping)].some(v => !(v >= 0))) return toast("يوجد سعر غير صحيح", false);
-    const telegramChatId = d.tg.trim();
-    if (telegramChatId && !/^-?\d{5,20}$/.test(telegramChatId)) return toast("Chat ID أرقام فقط", false);
-    const fbPixel = d.fb.trim(), ttPixel = d.tt.trim().toUpperCase();
-    if (fbPixel && !/^\d{10,20}$/.test(fbPixel)) return toast("Facebook Pixel ID أرقام فقط", false);
-    if (ttPixel && !/^[A-Z0-9]{15,30}$/.test(ttPixel)) return toast("TikTok Pixel ID غير صحيح", false);
-    await F.setDoc(F.doc(db, "users", user.uid), { shipping, shippingFee, fbPixel, ttPixel, telegramChatId }, { merge: true });
+  const state = { fb: me.fbPixel, tt: me.ttPixel, g: me.gPixel };
+  const input = (name, label, value, extra = "") => `<label>${label}<input name="${name}" dir="ltr" value="${esc(value)}" ${extra}></label>`;
+  app.innerHTML = `<h1>الإعدادات</h1>${CARDS.map(([k, icon, title, hint]) => `<button class="box card" data-open="${k}"><span>${icon}</span><span class="grow"><b>${title}</b><small>${k in state ? (state[k] ? "مفعّل" : "غير مفعّل") : hint}</small></span><span>‹</span></button>`).join("")}
+  <dialog><div class="row"><h1 class="grow"></h1><button class="btn alt" id="close" aria-label="إغلاق">✕</button></div><form novalidate></form></dialog>`;
+  const dlg = app.querySelector("dialog"), form = dlg.querySelector("form");
+  dlg.querySelector("#close").onclick = () => dlg.close();
+  // يحفظ في حساب التاجر ثم ينسخ إلى كل صفحاته
+  const save = async data => {
+    await F.setDoc(F.doc(db, "users", user.uid), data, { merge: true });
     const pages = await F.getDocs(F.query(F.collection(db, "pages"), F.where("ownerUid", "==", user.uid)));
-    for (const pg of pages.docs) await F.updateDoc(F.doc(db, "pages", pg.id), { shipping, shippingFee, fbPixel, ttPixel, updatedAt: F.serverTimestamp() });
-    toast("تم حفظ الإعدادات");
+    for (const p of pages.docs) await F.updateDoc(F.doc(db, "pages", p.id), { ...data, updatedAt: F.serverTimestamp() });
+    Object.assign(me, data);
+    dlg.close(); toast("تم الحفظ"); settings(user);
+  };
+  const button = '<button class="btn w-full mt-3">حفظ</button>';
+  const views = {
+    ship: () => `<p>الخانة الفارغة تأخذ السعر الافتراضي، و0 تعني مجاني.</p>${input("def", "السعر الافتراضي", me.shippingFee ?? 600, 'inputmode="numeric"')}
+      <label>بحث عن ولاية<input type="search" id="find"></label>
+      ${WILAYAS.map(w => `<div class="row wr"><span class="grow">${w}</span><input class="fee" inputmode="numeric" data-w="${w}" value="${esc(me.shipping?.[w])}"></div>`).join("")}${button}`,
+    fb: () => input("id", "Facebook Pixel ID (أرقام)", me.fbPixel) + button,
+    tt: () => input("id", "TikTok Pixel ID", me.ttPixel) + button,
+    g: () => input("id", "معرّف جوجل (G-… أو AW-…)", me.gPixel) + input("label", "Conversion label (لإعلانات Google Ads فقط)", me.gLabel) + button,
+    tg: () => `<p>اضغط الزر، ثم «فتح تيليغرام»، ثم Start داخل البوت.</p><button type="button" class="btn w-full" id="tglink">إنشاء رابط الربط</button><p id="tgout" class="mt-3"></p>`
+  };
+  const rules = { fb: [/^\d{10,20}$/, "fbPixel"], tt: [/^[A-Z0-9]{15,30}$/, "ttPixel"], g: [/^(G-[A-Z0-9]{6,15}|AW-\d{8,15})$/, "gPixel"] };
+  let current;
+  app.querySelectorAll("[data-open]").forEach(card => card.onclick = () => {
+    current = card.dataset.open;
+    dlg.querySelector("h1").textContent = CARDS.find(c => c[0] === current)[2];
+    form.innerHTML = views[current]();
+    const find = form.querySelector("#find");
+    if (find) find.oninput = () => form.querySelectorAll(".wr").forEach(r => r.hidden = !r.textContent.includes(find.value.trim()));
+    const tg = form.querySelector("#tglink");
+    if (tg) tg.onclick = async () => {
+      tg.disabled = true;
+      try {
+        const r = await F.callWorker("/link", { idToken: await user.getIdToken() });
+        form.querySelector("#tgout").innerHTML = `<a class="btn w-full" target="_blank" rel="noopener" href="${esc(r.url)}">فتح تيليغرام (صالح 10 دقائق)</a>`;
+      } catch (e) { toast(e.message, false); }
+      tg.disabled = false;
+    };
+    dlg.showModal();
+  });
+  F.onSubmit(form, async d => {
+    try {
+      if (current === "ship") {
+        const shipping = {}, shippingFee = num(d.def);
+        form.querySelectorAll(".fee").forEach(i => { if (i.value.trim()) shipping[i.dataset.w] = num(i.value); });
+        if ([shippingFee, ...Object.values(shipping)].some(v => !(v >= 0))) return alert("يوجد سعر غير صحيح");
+        return await save({ shipping, shippingFee });
+      }
+      const [pattern, key] = rules[current], id = d.id.trim().toUpperCase();
+      if (id && !pattern.test(id)) return alert("المعرّف غير صحيح");
+      await save(current === "g" ? { gPixel: id, gLabel: d.label.trim() } : { [key]: id });
+    } catch (e) {
+      // النافذة تغطي التنبيه السفلي، لذا نستعمل alert
+      alert(e.code === "permission-denied" ? "رفض Firebase الحفظ: انشر ملف firestore.rules الجديد" : F.errorText(e));
+    }
   });
 }
 return {settings};

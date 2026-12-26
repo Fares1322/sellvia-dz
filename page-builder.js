@@ -80,7 +80,7 @@ export async function builder(user, id) {
     return {
       slug: d.slug.toLowerCase().trim().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "").slice(0, 40),
       productName: d.productName.trim(), headline: d.headline.trim(), description: d.description.trim(),
-      images, colors: colors.map(c => c.n), colorHex: colors.map(c => c.h), sizes, shipping: me.shipping || {}, fbPixel: me.fbPixel || "", ttPixel: me.ttPixel || "",
+      images, colors: colors.map(c => c.n), colorHex: colors.map(c => c.h), sizes, shipping: me.shipping || {}, fbPixel: me.fbPixel || "", ttPixel: me.ttPixel || "", gPixel: me.gPixel || "", gLabel: me.gLabel || "",
       quantity: Math.floor(num(d.quantity)), price: num(d.price), currency: d.currency.trim() || "دج",
       shippingFee: me.shippingFee ?? 600, contactPhone: digits(d.contactPhone).replace(/[^0-9+]/g, "")
     };
