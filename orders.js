@@ -12,6 +12,7 @@ export async function orders(user, pageId) {
   const byId = Object.fromEntries(pages.docs.map(d => [d.id, d.data()]));
   const rows = snap.docs.sort((a, b) => b.data().createdAt - a.data().createdAt);
   app.innerHTML = `<a href="#/dashboard">رجوع</a><h1>الطلبات (${rows.length})</h1>
+  ${rows.some(d => d.data().status === "cancelled") ? '<button class="btn del" data-remove="all">حذف كل الطلبات الملغاة</button>' : ""}
   ${rows.length ? "" : '<p class="box">لا توجد طلبات بعد. انشر صفحتك وشارك رابطها.</p>'}
   ${rows.map(d => { const o = d.data(); return `<div class="box">
     <b>${esc(o.customerFirstName)} ${esc(o.customerLastName)}</b> — <a dir="ltr" href="tel:${esc(o.phone)}">${esc(o.phone)}</a>
@@ -20,9 +21,18 @@ export async function orders(user, pageId) {
     <p>${esc(o.wilaya)}، ${esc(o.commune)}، ${esc(o.address)}</p>
     <p>${esc(o.notes)}</p><small>${o.createdAt.toDate().toLocaleString("ar-DZ")}</small>
     <select data-id="${d.id}">${Object.entries(S).map(([k, v]) => `<option value="${k}" ${k === o.status ? "selected" : ""}>${v}</option>`).join("")}</select>
+    ${o.status === "cancelled" ? `<div class="row"><button class="btn del" data-remove="${d.id}">حذف الطلب</button></div>` : ""}
     <div class="row"><button class="btn alt" data-label="png" data-order="${d.id}">ملصق PNG</button><button class="btn alt" data-label="pdf" data-order="${d.id}">ملصق PDF</button></div></div>`; }).join("")}`;
   app.onclick = async e => {
-    const { label, order } = e.target.dataset;
+    const { label, order, remove } = e.target.dataset;
+    if (remove) {
+      const ids = rows.filter(d => d.data().status === "cancelled" && (remove === "all" || d.id === remove)).map(d => d.id);
+      if (!confirm(`حذف ${ids.length} طلب ملغى نهائيًا؟ لا يمكن التراجع.`)) return;
+      e.target.disabled = true;
+      try { for (const id of ids) await F.deleteDoc(F.doc(db, "orders", id)); F.toast("تم الحذف"); }
+      catch (err) { F.toast(err.code === "permission-denied" ? "انشر ملف firestore.rules الجديد" : F.errorText(err), false); }
+      return orders(user, pageId);
+    }
     if (!label) return;
     const o = rows.find(d => d.id === order).data();
     try { await exportLabel(o, byId[o.pageId], order, label, user.displayName || "Sellvia DZ"); }
@@ -30,7 +40,8 @@ export async function orders(user, pageId) {
   };
   app.onchange = async e => {
     try { await F.updateDoc(F.doc(db, "orders", e.target.dataset.id), { status: e.target.value }); F.toast("تم تحديث الحالة");
-      F.callWorker("/status", { orderId: e.target.dataset.id, idToken: await user.getIdToken() }).catch(x => F.toast(x.message, false)); }
+      F.callWorker("/status", { orderId: e.target.dataset.id, idToken: await user.getIdToken() }).catch(x => F.toast(x.message, false));
+      await orders(user, pageId); }
     catch (err) { F.toast(F.errorText(err), false); }
   };
 }

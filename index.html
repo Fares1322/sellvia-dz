@@ -8,45 +8,74 @@
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
-body{font-family:Tajawal,system-ui,sans-serif}
-input,select,textarea{width:100%;border:1px solid #cbd5d1;border-radius:8px;padding:10px;background:#fff}
+:root{--p:#0f5e55;--bg:#fafaf9;--card:#fff;--tx:#1e293b;--bd:#dde5e2;--soft:#eef2f1}
+:root[data-mode=dark]{--bg:#0f1416;--card:#1a2124;--tx:#e8eeec;--bd:#2e3a3e;--soft:#263033;color-scheme:dark}
+body{font-family:Tajawal,system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+input,select,textarea{width:100%;border:1px solid var(--bd);border-radius:8px;padding:10px;background:var(--card);color:var(--tx)}
 label{display:block;font-weight:500;margin:10px 0 4px}
 h1{font-size:1.6rem;font-weight:800;margin:12px 0}
-.btn{display:inline-block;background:#0f5e55;color:#fff;border-radius:8px;padding:10px 16px;font-weight:500}
-.btn.alt{background:#e2e8e4;color:#173b36}
+.btn{display:inline-block;background:var(--p);color:#fff;border-radius:8px;padding:10px 16px;font-weight:500}
+.btn.alt{background:var(--soft);color:var(--tx)}
+.btn.del{background:#b42318}
 .btn:disabled{opacity:.5}
-.box{background:#fff;border:1px solid #e2e8e4;border-radius:12px;padding:14px;margin:10px 0}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:10px 0}
 .hp{position:absolute;right:-9999px}
-#toast{position:fixed;bottom:16px;inset-inline:16px;padding:12px;border-radius:8px;color:#fff;text-align:center;display:none}
+#toast{position:fixed;bottom:84px;inset-inline:16px;padding:12px;border-radius:8px;color:#fff;text-align:center;display:none;z-index:60}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .row .grow{flex:1;width:auto}
 input[type=color]{width:48px;height:44px;padding:2px}
 input.fee{width:100px}
-.chip{border:1px solid #cbd5d1;border-radius:99px;padding:6px 14px;background:#fff}
-.chip.on{background:#0f5e55;color:#fff}
+.chip{border:1px solid var(--bd);border-radius:99px;padding:6px 14px;background:var(--card)}
+.chip.on{background:var(--p);color:#fff}
 .dot{display:inline-block;width:18px;height:18px;border-radius:50%;margin-inline-end:6px;vertical-align:middle;border:1px solid #999}
 .thumb{position:relative;width:64px;height:64px}
 .thumb img{width:100%;height:100%;object-fit:cover;border-radius:8px}
 .thumb i{position:absolute;top:0;right:0;background:#b42318;color:#fff;width:20px;border-radius:50%}
-.hero{width:100%;aspect-ratio:1;object-fit:contain;background:#f1f3f1;border-radius:10px}
-.noimg{padding:48px;text-align:center;background:#f1f3f1;border-radius:10px}
-.price{font-size:2rem;font-weight:800;color:#0f5e55;margin:8px 0}
+.hero{width:100%;aspect-ratio:1;object-fit:contain;background:var(--soft);border-radius:10px}
+.noimg{padding:48px;text-align:center;background:var(--soft);border-radius:10px}
+.price{font-size:2rem;font-weight:800;color:var(--p);margin:8px 0}
+.text-teal-800{color:var(--p)}
+.pick{width:38px;height:38px;border-radius:50%;border:1px solid #888}
 .sw,.sz{margin:0;text-align:center;position:relative;cursor:pointer}
 .sw input,.sz input{position:absolute;opacity:0;width:1px}
 .sw span{display:block;width:40px;height:40px;margin:auto;border-radius:50%;border:1px solid #999}
-.sw input:checked+span{outline:3px solid #0f5e55;outline-offset:3px}
-.sz span{display:block;min-width:46px;padding:9px;border:1px solid #cbd5d1;border-radius:8px}
-.sz input:checked+span{background:#0f5e55;color:#fff}
+.sw input:checked+span{outline:3px solid var(--p);outline-offset:3px}
+.sz span{display:block;min-width:46px;padding:9px;border:1px solid var(--bd);border-radius:8px}
+.sz input:checked+span{background:var(--p);color:#fff}
 .sw input:focus-visible+span,.sz input:focus-visible+span{box-shadow:0 0 0 3px #f2a93b}
-.total{background:#f1f5f3;border-radius:8px;padding:12px;margin:12px 0}
-.pick{width:38px;height:38px;border-radius:50%;border:1px solid #888}
+.total{background:var(--soft);border-radius:8px;padding:12px;margin:12px 0}
+header{display:flex;gap:10px;align-items:center}
+.brand{display:flex;gap:8px;align-items:center;font-weight:800;font-size:1.3rem;color:var(--p)}
+#menu{display:none;font-size:1.7rem}
+#side{position:fixed;top:0;bottom:0;right:0;width:230px;background:var(--card);border-inline-start:1px solid var(--bd);padding:16px;overflow:auto;z-index:50;transform:translateX(100%);visibility:hidden;transition:.2s}
+#side.open{transform:none;visibility:visible}
+#side a,#side .item{display:block;width:100%;text-align:start;padding:10px;border-radius:8px}
+#side a.on{background:var(--p);color:#fff}
+#shade{position:fixed;inset:0;background:#0007;z-index:40;display:none}
+#side.open+#shade{display:block}
+#bottom{display:none;position:fixed;bottom:0;inset-inline:0;background:var(--card);border-top:1px solid var(--bd);z-index:30;padding-bottom:env(safe-area-inset-bottom,0)}
+#bottom a{flex:1;text-align:center;padding:8px 2px;font-size:.8rem}
+#bottom a b{display:block;font-size:1.3rem}
+#bottom a.on{color:var(--p);font-weight:800}
+body.nav #menu{display:block}
+body.nav #bottom{display:flex}
+body.nav{padding-bottom:76px}
+@media(min-width:900px){body.nav{padding-right:230px;padding-bottom:0}body.nav #side{transform:none;visibility:visible}body.nav #menu,body.nav #bottom{display:none}#side.open+#shade{display:none}}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stats .box{margin:0}
+.stats b{display:block;font-size:1.5rem;color:var(--p)}
+table{width:100%;border-collapse:collapse}
+td,th{border-bottom:1px solid var(--bd);padding:6px;text-align:start}
+@media print{:root,:root[data-mode=dark]{--bg:#fff;--card:#fff;--tx:#000;--bd:#bbb;color-scheme:light}header,#side,#shade,#bottom,#toast,footer,.noprint{display:none!important}body.nav{padding:0}.box,tr{break-inside:avoid}}
+:root[data-mode=dark] :is(.brand,.stats b,.price,#bottom a.on,.text-teal-800){color:color-mix(in srgb,var(--p) 45%,#fff)}
 </style>
 </head>
-<body class="bg-stone-50 text-slate-800">
-<header class="max-w-3xl mx-auto px-4 pt-4"><a href="#/" class="inline-block"><img src="logo.svg" alt="Sellvia DZ" class="h-10"></a></header>
+<body>
+<header class="max-w-3xl mx-auto px-4 pt-4"><button id="menu" aria-label="القائمة">☰</button><a href="#/" class="brand"><img src="icon.svg" alt="" width="36" height="36"><span dir="ltr">Sellvia DZ</span></a></header>
+<aside id="side"></aside><div id="shade"></div><nav id="bottom" class="noprint"></nav>
 <main id="app" class="max-w-3xl mx-auto p-4"></main>
 <div id="toast" role="status"></div>
-<footer class="text-center text-sm p-4">Sellvia DZ — الإصدار 7</footer>
+<footer class="text-center text-sm p-4">Sellvia DZ — الإصدار 8</footer>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -526,6 +555,7 @@ async function orders(user, pageId) {
   const byId = Object.fromEntries(pages.docs.map(d => [d.id, d.data()]));
   const rows = snap.docs.sort((a, b) => b.data().createdAt - a.data().createdAt);
   app.innerHTML = `<a href="#/dashboard">رجوع</a><h1>الطلبات (${rows.length})</h1>
+  ${rows.some(d => d.data().status === "cancelled") ? '<button class="btn del" data-remove="all">حذف كل الطلبات الملغاة</button>' : ""}
   ${rows.length ? "" : '<p class="box">لا توجد طلبات بعد. انشر صفحتك وشارك رابطها.</p>'}
   ${rows.map(d => { const o = d.data(); return `<div class="box">
     <b>${esc(o.customerFirstName)} ${esc(o.customerLastName)}</b> — <a dir="ltr" href="tel:${esc(o.phone)}">${esc(o.phone)}</a>
@@ -534,9 +564,18 @@ async function orders(user, pageId) {
     <p>${esc(o.wilaya)}، ${esc(o.commune)}، ${esc(o.address)}</p>
     <p>${esc(o.notes)}</p><small>${o.createdAt.toDate().toLocaleString("ar-DZ")}</small>
     <select data-id="${d.id}">${Object.entries(S).map(([k, v]) => `<option value="${k}" ${k === o.status ? "selected" : ""}>${v}</option>`).join("")}</select>
+    ${o.status === "cancelled" ? `<div class="row"><button class="btn del" data-remove="${d.id}">حذف الطلب</button></div>` : ""}
     <div class="row"><button class="btn alt" data-label="png" data-order="${d.id}">ملصق PNG</button><button class="btn alt" data-label="pdf" data-order="${d.id}">ملصق PDF</button></div></div>`; }).join("")}`;
   app.onclick = async e => {
-    const { label, order } = e.target.dataset;
+    const { label, order, remove } = e.target.dataset;
+    if (remove) {
+      const ids = rows.filter(d => d.data().status === "cancelled" && (remove === "all" || d.id === remove)).map(d => d.id);
+      if (!confirm(`حذف ${ids.length} طلب ملغى نهائيًا؟ لا يمكن التراجع.`)) return;
+      e.target.disabled = true;
+      try { for (const id of ids) await F.deleteDoc(F.doc(db, "orders", id)); F.toast("تم الحذف"); }
+      catch (err) { F.toast(err.code === "permission-denied" ? "انشر ملف firestore.rules الجديد" : F.errorText(err), false); }
+      return orders(user, pageId);
+    }
     if (!label) return;
     const o = rows.find(d => d.id === order).data();
     try { await exportLabel(o, byId[o.pageId], order, label, user.displayName || "Sellvia DZ"); }
@@ -544,24 +583,98 @@ async function orders(user, pageId) {
   };
   app.onchange = async e => {
     try { await F.updateDoc(F.doc(db, "orders", e.target.dataset.id), { status: e.target.value }); F.toast("تم تحديث الحالة");
-      F.callWorker("/status", { orderId: e.target.dataset.id, idToken: await user.getIdToken() }).catch(x => F.toast(x.message, false)); }
+      F.callWorker("/status", { orderId: e.target.dataset.id, idToken: await user.getIdToken() }).catch(x => F.toast(x.message, false));
+      await orders(user, pageId); }
     catch (err) { F.toast(F.errorText(err), false); }
   };
 }
 return {orders};
 })();
+const {stats} = (() => {
+const { app, db, esc } = F;
+const S = { new: "جديد", confirmed: "مؤكد", shipped: "مرسل", delivered: "مسلّم", cancelled: "ملغى" };
+async function stats(user) {
+  app.innerHTML = "<p>جارٍ التحميل…</p>";
+  const mine = c => F.getDocs(F.query(F.collection(db, c), F.where("ownerUid", "==", user.uid)));
+  const [os, ps] = await Promise.all([mine("orders"), mine("pages")]);
+  const names = Object.fromEntries(ps.docs.map(d => [d.id, d.data().productName]));
+  const all = os.docs.map(d => d.data());
+  const draw = days => {
+    const list = all.filter(o => !days || Date.now() - o.createdAt.toDate() < days * 864e5);
+    const by = s => list.filter(o => o.status === s), sum = a => a.reduce((t, o) => t + (Number(o.total) || 0), 0);
+    const pct = n => list.length ? Math.round(n * 100 / list.length) + "%" : "0%";
+    const card = (t, v) => `<div class="box">${t}<b>${v}</b></div>`;
+    const table = (title, key) => {
+      const g = {};
+      for (const o of list) (g[key(o)] ||= []).push(o);
+      return `<div class="box"><h2><strong>${title}</strong></h2><table><tr><th></th><th>الطلبات</th><th>المسلّمة</th><th>مبيعاتها (دج)</th></tr>
+        ${Object.entries(g).sort((a, b) => b[1].length - a[1].length).map(([k, a]) => { const d = a.filter(o => o.status === "delivered"); return `<tr><td>${esc(k)}</td><td>${a.length}</td><td>${d.length}</td><td>${sum(d)}</td></tr>`; }).join("")}</table></div>`;
+    };
+    app.querySelector("#report").innerHTML = `<p>${days ? `آخر ${days} يومًا` : "كل الفترة"} — طُبع في ${new Date().toLocaleDateString("ar-DZ")}</p>
+    <div class="stats">${card("كل الطلبات", list.length)}${card("مبيعات مسلّمة (دج)", sum(by("delivered")))}
+    ${card("قيد التحصيل (دج)", sum([...by("confirmed"), ...by("shipped")]))}${card("نسبة التسليم", pct(by("delivered").length))}
+    ${Object.entries(S).map(([k, n]) => card(n, by(k).length)).join("")}${card("نسبة الإلغاء", pct(by("cancelled").length))}</div>
+    ${table("حسب المنتج", o => names[o.pageId] || "صفحة محذوفة")}${table("حسب الولاية", o => o.wilaya)}`;
+  };
+  app.innerHTML = `<h1>الإحصائيات</h1><div class="row noprint"><select id="range" class="grow"><option value="0">كل الفترة</option><option value="7">آخر 7 أيام</option><option value="30">آخر 30 يومًا</option></select><button class="btn" id="print">طباعة / PDF</button></div><div id="report"></div>`;
+  app.querySelector("#range").onchange = e => draw(Number(e.target.value));
+  app.querySelector("#print").onclick = () => window.print();
+  draw(0);
+}
+return {stats};
+})();
+const {applyTheme,renderNav} = (() => {
+const COLORS = { "أخضر": "#0f5e55", "أزرق": "#1d63d8", "كحلي": "#1e2f66", "بنفسجي": "#6d35c4", "وردي": "#c2306b", "أحمر داكن": "#9f2435", "برتقالي": "#c2530a", "رمادي": "#475569" };
+const ITEMS = [["dashboard", "🏠", "صفحاتي"], ["orders", "📦", "الطلبات"], ["new", "➕", "صفحة جديدة"], ["stats", "📊", "الإحصائيات"], ["settings", "⚙️", "الإعدادات"]];
+const load = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+function applyTheme() {
+  const root = document.documentElement;
+  root.dataset.mode = load("mode") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  const c = load("color");
+  // في الوضع الليلي يُفتَّح الكحلي ليبقى مقروءًا
+  if (Object.values(COLORS).includes(c)) root.style.setProperty("--p", root.dataset.mode === "dark" ? `color-mix(in srgb, ${c} 65%, #7fa8ff)` : c);
+}
+function renderNav(user, page) {
+  const show = !!user && page !== "p";
+  document.body.classList.toggle("nav", show);
+  const side = document.getElementById("side"), bottom = document.getElementById("bottom");
+  side.classList.remove("open");
+  if (!show) { side.innerHTML = bottom.innerHTML = ""; return; }
+  const links = ITEMS.map(([k, i, n]) => `<a href="#/${k}" class="${k === page ? "on" : ""}"><b>${i}</b> ${n}</a>`).join("");
+  bottom.innerHTML = links;
+  side.innerHTML = `<div class="brand">Sellvia DZ</div>${links}<hr class="my-3">
+    <button class="item" id="mode">🌓 ليلي / نهاري</button><p>لون الواجهة</p>
+    <div class="row">${Object.entries(COLORS).map(([n, c]) => `<button class="pick" data-c="${c}" title="${n}" aria-label="${n}" style="background:${c}"></button>`).join("")}</div>
+    <button class="item" id="logout">🚪 خروج</button>`;
+  side.onclick = async e => {
+    const b = e.target.closest("button");
+    if (e.target.closest("a")) side.classList.remove("open");
+    if (!b) return;
+    if (b.id === "mode") { save("mode", document.documentElement.dataset.mode === "dark" ? "light" : "dark"); applyTheme(); }
+    if (b.dataset.c) { save("color", b.dataset.c); applyTheme(); }
+    if (b.id === "logout") { await F.signOut(F.auth); location.hash = "#/"; }
+  };
+  document.getElementById("menu").onclick = () => side.classList.add("open");
+  document.getElementById("shade").onclick = () => side.classList.remove("open");
+}
+return {applyTheme,renderNav};
+})();
 (() => {
 // الموجّه (Hash Router)
+applyTheme();
 const { app, auth } = F;
 async function route() {
   app.onclick = app.onchange = null;
   const [, page = "", arg] = location.hash.split("/");
   try {
+    if (page === "p") renderNav(null, page);
     if (page === "p") return await publicPage(arg);
     await auth.authStateReady();
     const user = auth.currentUser?.emailVerified ? auth.currentUser : null;
+    renderNav(user, page === "edit" ? "dashboard" : page);
     if (page === "login" || page === "register") return authPage(page === "register");
-    const guarded = { dashboard: () => dashboard(user), new: () => builder(user), edit: () => builder(user, arg), orders: () => orders(user, arg), settings: () => settings(user) }[page];
+    const guarded = { dashboard: () => dashboard(user), new: () => builder(user), edit: () => builder(user, arg), orders: () => orders(user, arg), settings: () => settings(user), stats: () => stats(user) }[page];
     if (guarded) return user ? await guarded() : (location.hash = "#/login");
     app.innerHTML = `<section class="py-12"><h1 class="!text-4xl">بِع منتجك بالدفع عند الاستلام</h1>
       <p class="mb-6">أنشئ صفحة لمنتجك، شارك رابطها، واستقبل الطلبات في مكان واحد.</p>
