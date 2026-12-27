@@ -74,3 +74,7 @@ body.nav #search{display:block}
 .filter .box button.on{background:var(--p);color:#fff}
 #printLabel{display:none}
 @media print{body.printing>*:not(#printLabel){display:none!important}body.printing{margin:0;padding:0!important}body.printing #printLabel{display:block}#printLabel img{width:100mm;height:150mm;display:block}}
+.fab{position:fixed;top:12px;left:64px;z-index:35;width:42px;height:42px;border-radius:50%;background:var(--p);color:#fff;font-size:1.8rem;line-height:40px;text-align:center;box-shadow:0 4px 12px #0005}
+.icons{display:flex;gap:10px;margin-top:10px}
+.icons>*{flex:1;text-align:center;font-size:1.4rem;padding:8px 0;border-radius:10px;background:var(--soft)}
+@media print{.fab{display:none}}
