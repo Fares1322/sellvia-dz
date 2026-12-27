@@ -16,6 +16,8 @@ service cloud.firestore {
     }
     match /pages/{id} {
       allow read: if resource.data.published == true || mine(resource.data);
+      allow get: if resource == null;
+      allow delete: if mine(resource.data);
       allow create: if mine(request.resource.data) && validPage(request.resource.data)
         && getAfter(/databases/$(db)/documents/slugs/$(request.resource.data.slug)).data.pageId == id;
       allow update: if mine(resource.data) && mine(request.resource.data) && validPage(request.resource.data)
@@ -23,6 +25,7 @@ service cloud.firestore {
     }
     match /slugs/{slug} {
       allow get: if true;
+      allow delete: if mine(resource.data);
       allow create: if mine(request.resource.data) && slug.matches('^[a-z0-9-]{3,40}$')
         && getAfter(/databases/$(db)/documents/pages/$(request.resource.data.pageId)).data.ownerUid == request.auth.uid
         && getAfter(/databases/$(db)/documents/pages/$(request.resource.data.pageId)).data.slug == slug;

@@ -18,7 +18,7 @@ export async function setStatus(orderId, next) {
     const pageRef = F.doc(db, "pages", o.pageId), page = (await tx.get(pageRef)).data();
     const { delta, held } = stockPlan(o, next);
     const change = { status: next };
-    if (delta) {
+    if (delta && page) {
       const quantity = page.quantity + delta;
       if (quantity < 0) throw new Error(`المخزون غير كافٍ (المتوفر ${page.quantity})`);
       change.stockDeducted = held;

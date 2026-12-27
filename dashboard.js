@@ -12,10 +12,21 @@ export async function dashboard(user) {
     <button data-pub="${d.id}" data-on="${p.published}" title="${p.published ? "إلغاء النشر" : "نشر"}" aria-label="${p.published ? "إلغاء النشر" : "نشر"}">${p.published ? "🔓" : "🔐"}</button>
     <a href="#/edit/${d.id}" title="تعديل" aria-label="تعديل">✏️</a>
     <a href="#/orders/${d.id}" title="الطلبات" aria-label="الطلبات">📦</a>
-    <button data-copy="${esc(F.link(p.slug))}" title="نسخ الرابط" aria-label="نسخ الرابط">📋</button></div></div>`; }).join("")}`;
+    <button data-copy="${esc(F.link(p.slug))}" title="نسخ الرابط" aria-label="نسخ الرابط">📋</button>
+    <button data-del="${d.id}" data-slug="${esc(p.slug)}" title="حذف الصفحة" aria-label="حذف الصفحة">🗑️</button></div></div>`; }).join("")}`;
   app.onclick = async e => {
-    const { pub, on, copy } = e.target.dataset;
+    const { pub, on, copy, del, slug } = e.target.dataset;
     try {
+      if (del) {
+        if (!confirm("حذف هذه الصفحة نهائيًا؟ سيتوقف رابطها، وتبقى طلباتها السابقة.")) return;
+        e.target.disabled = true;
+        const batch = F.writeBatch(db);
+        batch.delete(F.doc(db, "pages", del));
+        batch.delete(F.doc(db, "slugs", slug));
+        await batch.commit();
+        F.toast("تم حذف الصفحة");
+        dashboard(user);
+      }
       if (copy) { await navigator.clipboard.writeText(copy); F.toast("تم نسخ الرابط"); }
       if (pub) {
         e.target.disabled = true;

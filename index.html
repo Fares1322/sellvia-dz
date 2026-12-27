@@ -103,7 +103,7 @@ setTimeout(function () { if (!window.appReady) document.getElementById("app").in
 addEventListener("error", function (e) { var i = e.target; if (i.tagName === "IMG" && !i.dataset.bad) { i.dataset.bad = 1; i.alt = "تعذر تحميل الصورة"; } }, true);
 </script>
 <div id="toast" role="status"></div>
-<footer class="text-center text-sm p-4">Sellvia DZ — الإصدار 14</footer>
+<footer class="text-center text-sm p-4">Sellvia DZ — الإصدار 15</footer>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -665,10 +665,21 @@ async function dashboard(user) {
     <button data-pub="${d.id}" data-on="${p.published}" title="${p.published ? "إلغاء النشر" : "نشر"}" aria-label="${p.published ? "إلغاء النشر" : "نشر"}">${p.published ? "🔓" : "🔐"}</button>
     <a href="#/edit/${d.id}" title="تعديل" aria-label="تعديل">✏️</a>
     <a href="#/orders/${d.id}" title="الطلبات" aria-label="الطلبات">📦</a>
-    <button data-copy="${esc(F.link(p.slug))}" title="نسخ الرابط" aria-label="نسخ الرابط">📋</button></div></div>`; }).join("")}`;
+    <button data-copy="${esc(F.link(p.slug))}" title="نسخ الرابط" aria-label="نسخ الرابط">📋</button>
+    <button data-del="${d.id}" data-slug="${esc(p.slug)}" title="حذف الصفحة" aria-label="حذف الصفحة">🗑️</button></div></div>`; }).join("")}`;
   app.onclick = async e => {
-    const { pub, on, copy } = e.target.dataset;
+    const { pub, on, copy, del, slug } = e.target.dataset;
     try {
+      if (del) {
+        if (!confirm("حذف هذه الصفحة نهائيًا؟ سيتوقف رابطها، وتبقى طلباتها السابقة.")) return;
+        e.target.disabled = true;
+        const batch = F.writeBatch(db);
+        batch.delete(F.doc(db, "pages", del));
+        batch.delete(F.doc(db, "slugs", slug));
+        await batch.commit();
+        F.toast("تم حذف الصفحة");
+        dashboard(user);
+      }
       if (copy) { await navigator.clipboard.writeText(copy); F.toast("تم نسخ الرابط"); }
       if (pub) {
         e.target.disabled = true;
@@ -700,7 +711,7 @@ async function setStatus(orderId, next) {
     const pageRef = F.doc(db, "pages", o.pageId), page = (await tx.get(pageRef)).data();
     const { delta, held } = stockPlan(o, next);
     const change = { status: next };
-    if (delta) {
+    if (delta && page) {
       const quantity = page.quantity + delta;
       if (quantity < 0) throw new Error(`المخزون غير كافٍ (المتوفر ${page.quantity})`);
       change.stockDeducted = held;
