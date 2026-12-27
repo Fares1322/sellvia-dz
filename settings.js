@@ -8,7 +8,7 @@ export async function settings(user) {
   const me = (await F.getDoc(F.doc(db, "users", user.uid))).data() || {};
   const state = { fb: me.fbPixel, tt: me.ttPixel, g: me.gPixel };
   const input = (name, label, value, extra = "") => `<label>${label}<input name="${name}" dir="ltr" value="${esc(value)}" ${extra}></label>`;
-  app.innerHTML = `<h1>الإعدادات</h1>${CARDS.map(([k, icon, title, hint]) => `<button class="box card" data-open="${k}"><span>${icon}</span><span class="grow"><b>${title}</b><small>${k in state ? (state[k] ? "مفعّل" : "غير مفعّل") : hint}</small></span><span>‹</span></button>`).join("")}
+  app.innerHTML = `<h1>الإعدادات</h1>${CARDS.map(([k, icon, title, hint]) => `<button class="box card" data-s="${title} ${hint}" data-open="${k}"><span>${icon}</span><span class="grow"><b>${title}</b><small>${k in state ? (state[k] ? "مفعّل" : "غير مفعّل") : hint}</small></span><span>‹</span></button>`).join("")}
   <dialog><div class="row"><h1 class="grow"></h1><button class="btn alt" id="close" aria-label="إغلاق">✕</button></div><form novalidate></form></dialog>`;
   const dlg = app.querySelector("dialog"), form = dlg.querySelector("form");
   dlg.querySelector("#close").onclick = () => dlg.close();

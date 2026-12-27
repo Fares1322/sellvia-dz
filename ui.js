@@ -10,7 +10,22 @@ export function applyTheme() {
   // في الوضع الليلي يُفتَّح الكحلي ليبقى مقروءًا
   if (Object.values(COLORS).includes(c)) root.style.setProperty("--p", root.dataset.mode === "dark" ? `color-mix(in srgb, ${c} 65%, #7fa8ff)` : c);
 }
+// البحث داخل الصفحة الحالية
+const norm = s => String(s).toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/#/g, "").trim();
+function runSearch() {
+  const q = norm(document.getElementById("q").value), items = [...document.querySelectorAll("#app [data-s]")];
+  for (const el of items) el.hidden = !!q && !norm(el.dataset.s).includes(q);
+  document.getElementById("none").hidden = !q || items.some(el => !el.hidden);
+}
+function setupSearch() {
+  const input = document.getElementById("q"), bar = document.getElementById("searchbar");
+  bar.hidden = true; input.value = ""; document.getElementById("none").hidden = true;
+  document.getElementById("search").onclick = () => { bar.hidden = !bar.hidden; if (bar.hidden) input.value = ""; else input.focus(); runSearch(); };
+  input.oninput = runSearch;
+}
+new MutationObserver(runSearch).observe(document.getElementById("app"), { childList: true, subtree: true });
 export function renderNav(user, page) {
+  setupSearch();
   const show = !!user && page !== "p";
   document.body.classList.toggle("nav", show);
   const side = document.getElementById("side"), bottom = document.getElementById("bottom");

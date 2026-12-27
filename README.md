@@ -1,2 +1,2 @@
-# Sellvia DZ V11
+# Sellvia DZ V12
 راجع INSTALLATION.md و CHANGELOG.md و TEST-REPORT.md.

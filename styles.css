@@ -66,3 +66,11 @@ td,th{border-bottom:1px solid var(--bd);padding:6px;text-align:start}
 dialog{width:min(460px,94vw);max-height:85vh;overflow:auto;border:1px solid var(--bd);border-radius:16px;padding:16px;background:var(--card);color:var(--tx)}
 dialog::backdrop{background:#0009}
 *{box-sizing:border-box}
+#app [hidden],#searchbar[hidden],#none[hidden]{display:none!important}
+#search{display:none;margin-inline-start:auto;font-size:1.4rem}
+body.nav #search{display:block}
+.filter summary{display:inline-block;list-style:none;cursor:pointer}
+.filter .box button{display:block;width:100%;text-align:start;padding:10px;border-radius:8px}
+.filter .box button.on{background:var(--p);color:#fff}
+#printLabel{display:none}
+@media print{body.printing>*:not(#printLabel){display:none!important}body.printing{margin:0;padding:0!important}body.printing #printLabel{display:block}#printLabel img{width:100mm;height:150mm;display:block}}

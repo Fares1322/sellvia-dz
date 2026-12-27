@@ -77,10 +77,20 @@ td,th{border-bottom:1px solid var(--bd);padding:6px;text-align:start}
 dialog{width:min(460px,94vw);max-height:85vh;overflow:auto;border:1px solid var(--bd);border-radius:16px;padding:16px;background:var(--card);color:var(--tx)}
 dialog::backdrop{background:#0009}
 *{box-sizing:border-box}
+#app [hidden],#searchbar[hidden],#none[hidden]{display:none!important}
+#search{display:none;margin-inline-start:auto;font-size:1.4rem}
+body.nav #search{display:block}
+.filter summary{display:inline-block;list-style:none;cursor:pointer}
+.filter .box button{display:block;width:100%;text-align:start;padding:10px;border-radius:8px}
+.filter .box button.on{background:var(--p);color:#fff}
+#printLabel{display:none}
+@media print{body.printing>*:not(#printLabel){display:none!important}body.printing{margin:0;padding:0!important}body.printing #printLabel{display:block}#printLabel img{width:100mm;height:150mm;display:block}}
 </style>
 </head>
 <body>
-<header class="max-w-3xl mx-auto px-4 pt-4"><button id="menu" aria-label="القائمة">☰</button><a href="#/" class="brand"><img src="icon-192.png" alt="" width="36" height="36"><span dir="ltr">Sellvia DZ</span></a></header>
+<header class="max-w-3xl mx-auto px-4 pt-4"><button id="menu" aria-label="القائمة">☰</button><a href="#/" class="brand"><img src="icon-192.png" alt="" width="36" height="36"><span dir="ltr">Sellvia DZ</span></a><button id="search" aria-label="بحث">🔍</button></header>
+<div id="searchbar" class="max-w-3xl mx-auto px-4 pt-2 noprint" hidden><input id="q" type="search" placeholder="ابحث في هذه الصفحة" aria-label="بحث"></div>
+<p id="none" class="max-w-3xl mx-auto px-4" hidden>لا توجد نتائج.</p>
 <aside id="side"></aside><div id="shade"></div><nav id="bottom" class="noprint"></nav>
 <main id="app" class="max-w-3xl mx-auto p-4"><p>جارٍ التحميل…</p></main>
 <script>
@@ -89,7 +99,7 @@ setTimeout(function () { if (!window.appReady) document.getElementById("app").in
 addEventListener("error", function (e) { var i = e.target; if (i.tagName === "IMG" && !i.dataset.bad) { i.dataset.bad = 1; i.alt = "تعذر تحميل الصورة"; } }, true);
 </script>
 <div id="toast" role="status"></div>
-<footer class="text-center text-sm p-4">Sellvia DZ — الإصدار 11</footer>
+<footer class="text-center text-sm p-4">Sellvia DZ — الإصدار 12</footer>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -447,7 +457,7 @@ async function settings(user) {
   const me = (await F.getDoc(F.doc(db, "users", user.uid))).data() || {};
   const state = { fb: me.fbPixel, tt: me.ttPixel, g: me.gPixel };
   const input = (name, label, value, extra = "") => `<label>${label}<input name="${name}" dir="ltr" value="${esc(value)}" ${extra}></label>`;
-  app.innerHTML = `<h1>الإعدادات</h1>${CARDS.map(([k, icon, title, hint]) => `<button class="box card" data-open="${k}"><span>${icon}</span><span class="grow"><b>${title}</b><small>${k in state ? (state[k] ? "مفعّل" : "غير مفعّل") : hint}</small></span><span>‹</span></button>`).join("")}
+  app.innerHTML = `<h1>الإعدادات</h1>${CARDS.map(([k, icon, title, hint]) => `<button class="box card" data-s="${title} ${hint}" data-open="${k}"><span>${icon}</span><span class="grow"><b>${title}</b><small>${k in state ? (state[k] ? "مفعّل" : "غير مفعّل") : hint}</small></span><span>‹</span></button>`).join("")}
   <dialog><div class="row"><h1 class="grow"></h1><button class="btn alt" id="close" aria-label="إغلاق">✕</button></div><form novalidate></form></dialog>`;
   const dlg = app.querySelector("dialog"), form = dlg.querySelector("form");
   dlg.querySelector("#close").onclick = () => dlg.close();
@@ -512,8 +522,9 @@ const {drawLabel,exportLabel} = (() => {
 const C = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ*";
 const P = "000110100 100100001 001100001 101100000 000110001 100110000 001110000 000100101 100100100 001100100 100001001 001001001 101001000 000011001 100011000 001011000 000001101 100001100 001001100 000011100 100000011 001000011 101000010 000010011 100010010 001010010 000000111 100000110 001000110 000010110 110000001 011000001 111000000 010010001 110010000 011010000 010010100".split(" ");
 function drawLabel(o, page, id, sender) {
-  const c = document.createElement("canvas"); c.width = 1181; c.height = 1772; // 10×15 سم
+  const c = document.createElement("canvas"); c.width = 800; c.height = 1200; // 100×150مم بدقة 203dpi
   const x = c.getContext("2d"), R = 1131;
+  x.scale(800 / 1181, 1200 / 1772);
   const text = (t, y, size, { at = R, align = "right", color = "#000", w = 1080, bold = true } = {}) => {
     x.fillStyle = color; x.textAlign = align; x.direction = /[\u0600-\u06FF]/.test(t) ? "rtl" : "ltr";
     x.font = `${bold ? 700 : 400} ${size}px Tajawal, Arial, sans-serif`; x.fillText(String(t), at, y, w);
@@ -528,6 +539,7 @@ function drawLabel(o, page, id, sender) {
   text(page.contactPhone || "", 230, 40, { at: 60, align: "left" });
   line(270);
   text("المرسل إليه", 335, 38, { bold: false });
+  text(`طلب #${F.orderCode(id)}`, 340, 58, { at: 60, align: "left", w: 650 });
   text(`${o.customerFirstName} ${o.customerLastName}`, 420, 70);
   text(o.phone, 515, 84);
   text(o.commune, 600, 52);
@@ -545,13 +557,19 @@ function drawLabel(o, page, id, sender) {
   text(`${o.total ?? "-"} ${page.currency || "دج"}`, 1350, 110, { at: 590, align: "center" });
   text(`منها التوصيل: ${o.shippingFee ?? "-"} ${page.currency || "دج"}`, 1410, 36, { at: 590, align: "center", bold: false });
   line(1445);
-  const code = id.toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 10);
+  const code = F.orderCode(id);
   const bars = [...`*${code}*`].flatMap(ch => [...P[C.indexOf(ch)]].map((b, i) => [b === "1" ? 3 : 1, i % 2 === 0]).concat([[1, false]]));
-  const unit = Math.floor(1040 / bars.reduce((s, b) => s + b[0], 0));
-  let px = (1181 - unit * bars.reduce((s, b) => s + b[0], 0)) / 2;
+  text(code, 1718, 46, { at: 590, align: "center" });
+  // الباركود بوحدات بكسل صحيحة حتى تقرأه الماسحات
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  const total = bars.reduce((s, b) => s + b[0], 0), unit = Math.floor(720 / total);
+  let px = Math.round((800 - unit * total) / 2);
   x.fillStyle = "#000";
-  for (const [w, black] of bars) { if (black) x.fillRect(px, 1485, w * unit, 180); px += w * unit; }
-  text(code, 1718, 40, { at: 590, align: "center" });
+  for (const [w, black] of bars) { if (black) x.fillRect(px, 1005, w * unit, 122); px += w * unit; }
+  // أبيض وأسود فقط للطابعة الحرارية
+  const img = x.getImageData(0, 0, 800, 1200), d = img.data;
+  for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 160 ? 0 : 255;
+  x.putImageData(img, 0, 0);
   return c;
 }
 // ملف PDF من صفحة واحدة 10×15 سم يحتوي صورة JPEG
@@ -571,6 +589,16 @@ function toPdf(canvas) {
 async function exportLabel(o, page, id, type, sender) {
   await document.fonts.load("700 40px Tajawal", "طلب").catch(() => {});
   const canvas = drawLabel(o, page, id, sender), a = document.createElement("a");
+  if (type === "print") {
+    const sheet = document.createElement("div"); sheet.id = "printLabel";
+    const img = new Image(); img.src = canvas.toDataURL("image/png"); sheet.append(img);
+    const style = document.createElement("style"); style.textContent = "@page{size:100mm 150mm;margin:0}";
+    document.body.append(sheet, style); document.body.classList.add("printing");
+    await img.decode();
+    addEventListener("afterprint", () => { sheet.remove(); style.remove(); document.body.classList.remove("printing"); }, { once: true });
+    window.print();
+    return;
+  }
   a.download = `label-${id.slice(0, 8)}.${type}`;
   a.href = type === "pdf" ? URL.createObjectURL(toPdf(canvas)) : canvas.toDataURL("image/png");
   a.click();
@@ -627,7 +655,7 @@ async function dashboard(user) {
   app.innerHTML = `<h1>صفحاتي</h1>
   <a class="btn" href="#/new">إنشاء صفحة هبوط جديدة</a> <a class="btn alt" href="#/orders">طلباتي</a> <a class="btn alt" href="#/settings">الإعدادات</a> <button class="btn alt" id="out">خروج</button>
   ${snap.empty ? '<p class="box">لا توجد صفحات بعد. أنشئ أول صفحة لمنتجك.</p>' : ""}
-  ${snap.docs.map(d => { const p = d.data(); return `<div class="box">
+  ${snap.docs.map(d => { const p = d.data(); return `<div class="box" data-s="${esc(p.productName + " " + p.slug + " " + p.headline)}">
     <b>${esc(p.productName)}</b> (${p.published ? "منشورة" : "مسودة"}) — المخزون: ${esc(p.quantity)}
     <p dir="ltr" class="text-sm break-all">${esc(F.link(p.slug))}</p>
     <button class="btn" data-pub="${d.id}" data-on="${p.published}">${p.published ? "إلغاء النشر" : "نشر"}</button>
@@ -683,6 +711,7 @@ return {stockPlan,setStatus};
 })();
 const {orders} = (() => {
 const { app, db, esc } = F;
+const FILTERS = { all: "الكل", new: "جديدة", confirmed: "مؤكدة", shipped: "مرسلة", delivered: "مستلمة", cancelled: "ملغاة" };
 const S = { new: "جديد", confirmed: "مؤكد", shipped: "مرسل", delivered: "مسلّم", cancelled: "ملغى" };
 async function orders(user, pageId) {
   app.innerHTML = "<p>جارٍ التحميل…</p>";
@@ -690,12 +719,15 @@ async function orders(user, pageId) {
   if (pageId) cond.push(F.where("pageId", "==", pageId));
   const pages = await F.getDocs(F.query(F.collection(db, "pages"), F.where("ownerUid", "==", user.uid)));
   const byId = Object.fromEntries(pages.docs.map(d => [d.id, d.data()]));
-  let rows = [];
+  let rows = [], filter = "all";
   const draw = () => {
-    app.innerHTML = `<a href="#/dashboard">رجوع</a><h1>الطلبات (${rows.length})</h1>
+    const list = rows.filter(d => filter === "all" || d.data().status === filter);
+    app.innerHTML = `<a href="#/dashboard">رجوع</a><h1>الطلبات (${list.length})</h1>
+  <details class="filter"><summary class="btn alt">⏷ تصفية: ${FILTERS[filter]}</summary><div class="box">${Object.entries(FILTERS).map(([k, v]) => `<button data-filter="${k}" class="${k === filter ? "on" : ""}">${v} (${rows.filter(d => k === "all" || d.data().status === k).length})</button>`).join("")}</div></details>
   ${rows.some(d => d.data().status === "cancelled") ? '<button class="btn del" data-remove="all">حذف كل الطلبات الملغاة</button>' : ""}
+  ${rows.length && !list.length ? '<p class="box">لا توجد طلبات بهذه الحالة.</p>' : ""}
   ${rows.length ? "" : '<p class="box">لا توجد طلبات بعد. انشر صفحتك وشارك رابطها.</p>'}
-  ${rows.map(d => { const o = d.data(); return `<div class="box">
+  ${list.map(d => { const o = d.data(); return `<div class="box" data-s="${esc([F.orderCode(d.id), o.customerFirstName, o.customerLastName, o.phone, o.wilaya, o.commune, o.address, byId[o.pageId]?.productName, o.color, o.size, o.notes, o.total, S[o.status], F.fmtDate(o.createdAt)].join(" "))}">
     <b>${esc(o.customerFirstName)} ${esc(o.customerLastName)}</b> — <a dir="ltr" href="tel:${esc(o.phone)}">${esc(o.phone)}</a>
     <p><small>رقم الطلب: ${F.orderCode(d.id)}</small></p>
     <p>${esc(byId[o.pageId]?.productName)} × ${esc(o.quantity)} ${esc(o.color)} ${esc(o.size)}</p>
@@ -704,7 +736,7 @@ async function orders(user, pageId) {
     <p>${esc(o.notes)}</p><small>${F.fmtDate(o.createdAt)}</small>
     <select data-id="${d.id}">${Object.entries(S).map(([k, v]) => `<option value="${k}" ${k === o.status ? "selected" : ""}>${v}</option>`).join("")}</select>
     ${o.status === "cancelled" ? `<div class="row"><button class="btn del" data-remove="${d.id}">حذف الطلب</button></div>` : ""}
-    <div class="row"><button class="btn alt" data-label="png" data-order="${d.id}">ملصق PNG</button><button class="btn alt" data-label="pdf" data-order="${d.id}">ملصق PDF</button></div></div>`; }).join("")}`;
+    <div class="row"><button class="btn alt" data-label="png" data-order="${d.id}">ملصق PNG</button><button class="btn" data-label="print" data-order="${d.id}">🖨️ طباعة</button><button class="btn alt" data-label="pdf" data-order="${d.id}">ملصق PDF</button></div></div>`; }).join("")}`;
   };
   // تحديث فوري، الأحدث أولًا، والطلبات بلا تاريخ في الأسفل
   F.onLeave(F.onSnapshot(F.query(F.collection(db, "orders"), ...cond), snap => {
@@ -712,7 +744,8 @@ async function orders(user, pageId) {
     draw();
   }, e => { app.innerHTML = `<p class="box">تعذر تحميل الطلبات: ${esc(F.errorText(e))}</p>`; }));
   app.onclick = async e => {
-    const { label, order, remove } = e.target.dataset;
+    const { label, order, remove, filter: chosen } = e.target.dataset;
+    if (chosen) { filter = chosen; return draw(); }
     if (remove) {
       const ids = rows.filter(d => d.data().status === "cancelled" && (remove === "all" || d.id === remove)).map(d => d.id);
       if (!confirm(`حذف ${ids.length} طلب ملغى نهائيًا؟ لا يمكن التراجع.`)) return;
@@ -788,7 +821,7 @@ async function stats(user) {
       const g = {};
       for (const o of list) (g[key(o)] ||= []).push(o);
       return `<div class="box"><h2><strong>${title}</strong></h2><table><tr><th></th><th>الطلبات</th><th>المسلّمة</th><th>مبيعاتها (دج)</th></tr>
-        ${Object.entries(g).sort((a, b) => b[1].length - a[1].length).map(([k, a]) => { const d = a.filter(o => o.status === "delivered"); return `<tr><td>${esc(k)}</td><td>${a.length}</td><td>${d.length}</td><td>${sum(d)}</td></tr>`; }).join("")}</table></div>`;
+        ${Object.entries(g).sort((a, b) => b[1].length - a[1].length).map(([k, a]) => { const d = a.filter(o => o.status === "delivered"); return `<tr data-s="${esc(k)}"><td>${esc(k)}</td><td>${a.length}</td><td>${d.length}</td><td>${sum(d)}</td></tr>`; }).join("")}</table></div>`;
     };
     app.querySelector("#report").innerHTML = `<p>${days ? `آخر ${days} يومًا` : "كل الفترة"} — طُبع في ${new Date().toLocaleDateString("ar-DZ")}</p>
     <div class="stats">${card("كل الطلبات", list.length)}${card("مبيعات مسلّمة (دج)", sum(by("delivered")))}
@@ -822,7 +855,22 @@ function applyTheme() {
   // في الوضع الليلي يُفتَّح الكحلي ليبقى مقروءًا
   if (Object.values(COLORS).includes(c)) root.style.setProperty("--p", root.dataset.mode === "dark" ? `color-mix(in srgb, ${c} 65%, #7fa8ff)` : c);
 }
+// البحث داخل الصفحة الحالية
+const norm = s => String(s).toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/#/g, "").trim();
+function runSearch() {
+  const q = norm(document.getElementById("q").value), items = [...document.querySelectorAll("#app [data-s]")];
+  for (const el of items) el.hidden = !!q && !norm(el.dataset.s).includes(q);
+  document.getElementById("none").hidden = !q || items.some(el => !el.hidden);
+}
+function setupSearch() {
+  const input = document.getElementById("q"), bar = document.getElementById("searchbar");
+  bar.hidden = true; input.value = ""; document.getElementById("none").hidden = true;
+  document.getElementById("search").onclick = () => { bar.hidden = !bar.hidden; if (bar.hidden) input.value = ""; else input.focus(); runSearch(); };
+  input.oninput = runSearch;
+}
+new MutationObserver(runSearch).observe(document.getElementById("app"), { childList: true, subtree: true });
 function renderNav(user, page) {
+  setupSearch();
   const show = !!user && page !== "p";
   document.body.classList.toggle("nav", show);
   const side = document.getElementById("side"), bottom = document.getElementById("bottom");

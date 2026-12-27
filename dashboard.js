@@ -6,7 +6,7 @@ export async function dashboard(user) {
   app.innerHTML = `<h1>صفحاتي</h1>
   <a class="btn" href="#/new">إنشاء صفحة هبوط جديدة</a> <a class="btn alt" href="#/orders">طلباتي</a> <a class="btn alt" href="#/settings">الإعدادات</a> <button class="btn alt" id="out">خروج</button>
   ${snap.empty ? '<p class="box">لا توجد صفحات بعد. أنشئ أول صفحة لمنتجك.</p>' : ""}
-  ${snap.docs.map(d => { const p = d.data(); return `<div class="box">
+  ${snap.docs.map(d => { const p = d.data(); return `<div class="box" data-s="${esc(p.productName + " " + p.slug + " " + p.headline)}">
     <b>${esc(p.productName)}</b> (${p.published ? "منشورة" : "مسودة"}) — المخزون: ${esc(p.quantity)}
     <p dir="ltr" class="text-sm break-all">${esc(F.link(p.slug))}</p>
     <button class="btn" data-pub="${d.id}" data-on="${p.published}">${p.published ? "إلغاء النشر" : "نشر"}</button>

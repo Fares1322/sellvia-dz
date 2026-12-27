@@ -48,7 +48,7 @@ export async function stats(user) {
       const g = {};
       for (const o of list) (g[key(o)] ||= []).push(o);
       return `<div class="box"><h2><strong>${title}</strong></h2><table><tr><th></th><th>الطلبات</th><th>المسلّمة</th><th>مبيعاتها (دج)</th></tr>
-        ${Object.entries(g).sort((a, b) => b[1].length - a[1].length).map(([k, a]) => { const d = a.filter(o => o.status === "delivered"); return `<tr><td>${esc(k)}</td><td>${a.length}</td><td>${d.length}</td><td>${sum(d)}</td></tr>`; }).join("")}</table></div>`;
+        ${Object.entries(g).sort((a, b) => b[1].length - a[1].length).map(([k, a]) => { const d = a.filter(o => o.status === "delivered"); return `<tr data-s="${esc(k)}"><td>${esc(k)}</td><td>${a.length}</td><td>${d.length}</td><td>${sum(d)}</td></tr>`; }).join("")}</table></div>`;
     };
     app.querySelector("#report").innerHTML = `<p>${days ? `آخر ${days} يومًا` : "كل الفترة"} — طُبع في ${new Date().toLocaleDateString("ar-DZ")}</p>
     <div class="stats">${card("كل الطلبات", list.length)}${card("مبيعات مسلّمة (دج)", sum(by("delivered")))}
