@@ -16,7 +16,7 @@ export function drawLabel(o, page, id, sender) {
   text("الدفع عند الاستلام", 120, 52);
   line(165);
   text(`المرسل: ${sender}`, 230, 40, { w: 700 });
-  text(page.contactPhone, 230, 40, { at: 60, align: "left" });
+  text(page.contactPhone || "", 230, 40, { at: 60, align: "left" });
   line(270);
   text("المرسل إليه", 335, 38, { bold: false });
   text(`${o.customerFirstName} ${o.customerLastName}`, 420, 70);
@@ -28,13 +28,13 @@ export function drawLabel(o, page, id, sender) {
   x.fillStyle = "#000"; x.fillRect(30, 714, 1121, 190);
   text(o.wilaya, 845, 96, { color: "#fff", w: 800 });
   if (n && n <= 58) text(String(n).padStart(2, "0"), 862, 150, { at: 60, align: "left", color: "#fff" });
-  text(`المنتج: ${page.productName}`, 980, 46);
+  text(`المنتج: ${page.productName || "-"}`, 980, 46);
   text(`الكمية: ${o.quantity}    اللون: ${o.color || "-"}    المقاس: ${o.size || "-"}`, 1055, 46);
   text(`ملاحظات: ${o.notes || "-"}`, 1125, 36, { bold: false });
   line(1165);
   text("المبلغ المطلوب تحصيله", 1230, 40, { at: 590, align: "center" });
-  text(`${o.total} ${page.currency}`, 1350, 110, { at: 590, align: "center" });
-  text(`منها التوصيل: ${o.shippingFee} ${page.currency}`, 1410, 36, { at: 590, align: "center", bold: false });
+  text(`${o.total ?? "-"} ${page.currency || "دج"}`, 1350, 110, { at: 590, align: "center" });
+  text(`منها التوصيل: ${o.shippingFee ?? "-"} ${page.currency || "دج"}`, 1410, 36, { at: 590, align: "center", bold: false });
   line(1445);
   const code = id.toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 10);
   const bars = [...`*${code}*`].flatMap(ch => [...P[C.indexOf(ch)]].map((b, i) => [b === "1" ? 3 : 1, i % 2 === 0]).concat([[1, false]]));

@@ -45,7 +45,11 @@ async function database(env) {
     async get(path) { const d = await call(`${url}/${path}`); return d && plain(d); },
     async orders(uid) {
       const rows = await call(`${url}:runQuery`, "POST", { structuredQuery: { from: [{ collectionId: "orders" }], where: { fieldFilter: { field: { fieldPath: "ownerUid" }, op: "EQUAL", value: fv(uid) } } } });
-      return rows.filter(x => x.document).map(x => plain(x.document)).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+      return rows.filter(x => x.document).map(x => plain(x.document)).sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0));
+    },
+    async recent(since) {
+      const rows = await call(`${url}:runQuery`, "POST", { structuredQuery: { from: [{ collectionId: "orders" }], where: { fieldFilter: { field: { fieldPath: "createdAt" }, op: "GREATER_THAN", value: { timestampValue: since } } } } });
+      return rows.filter(x => x.document).map(x => plain(x.document));
     },
     patch(path, data, ifTime) {
       const q = Object.keys(data).map(k => `updateMask.fieldPaths=${k}`);
@@ -64,6 +68,9 @@ async function verifyUser(idToken) {
   const u = r.ok && (await r.json()).users?.[0];
   return u && u.emailVerified ? u.localId : null;
 }
+
+const code = id => id.toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 10);
+const when = v => Date.parse(v) ? new Date(v).toLocaleString("fr-DZ", { timeZone: "Africa/Algiers" }) : "بلا تاريخ";
 
 // الربط يُخزَّن في مجموعتين لا يصل إليهما إلا الـWorker
 async function link(env, chatId, code) {
@@ -94,28 +101,25 @@ async function command(env, chatId, text) {
   const list = await db.orders(l.uid);
   if (!list.length) return send(env, chatId, "📦 لا توجد طلبات بعد.");
   if (cmd === "/orders") return send(env, chatId, `📦 أحدث الطلبات\n\n` + list.slice(0, 8).map(o =>
-    `• ${o.customerFirstName} ${o.customerLastName} | ${o.phone}\n  ${o.wilaya}، ${o.commune} | ${o.quantity} ${o.color || ""} ${o.size || ""}\n  ${o.total} دج | ${STATUS[o.status] || o.status}\n  ${new Date(o.createdAt).toLocaleString("fr-DZ", { timeZone: "Africa/Algiers" })}`).join("\n\n"));
+    `• #${code(o.id)} ${o.customerFirstName} ${o.customerLastName} | ${o.phone}\n  ${o.wilaya}، ${o.commune} | ${o.quantity} ${o.color || ""} ${o.size || ""}\n  ${o.total} دج | ${STATUS[o.status] || o.status}\n  ${when(o.createdAt)}`).join("\n\n"));
   const count = s => list.filter(o => o.status === s);
   return send(env, chatId, `📊 إحصائيات الطلبات\nالإجمالي: ${list.length}\n` + Object.entries(STATUS).map(([k, n]) => `${n}: ${count(k).length}`).join("\n") +
     `\n\n💰 قيمة المسلّمة: ${count("delivered").reduce((s, o) => s + (Number(o.total) || 0), 0)} دج`);
 }
 
-async function chatOf(db, uid) {
-  return (await db.get(`telegramByUid/${uid}`))?.chatId
-    // توافق مع الإعداد القديم (للإشعارات الصادرة فقط)
-    || (await db.get(`users/${uid}`))?.telegramChatId;
-}
+// المحادثة المربوطة والموثقة فقط
+const chatOf = async (db, uid) => (await db.get(`telegramByUid/${uid}`))?.chatId;
 const describe = async (db, o) => `${(await db.get(`pages/${o.pageId}`))?.productName || "طلب"} × ${o.quantity} ${o.color || ""} ${o.size || ""}\n${o.customerFirstName} ${o.customerLastName}\n📞 ${o.phone}\n📍 ${o.wilaya}، ${o.commune}، ${o.address}\n💰 ${o.total} دج (التوصيل ${o.shippingFee})`;
 
-async function newOrder(env, orderId) {
+async function newOrder(env, orderId, maxAge = 10 * 60000) {
   const db = await database(env);
   const o = await db.get(`orders/${orderId}`);
   if (!o) return 404;
-  if (o.notified || Date.now() - Date.parse(o.createdAt) > 10 * 60000) return 200;
+  if (o.notified || !(Date.now() - Date.parse(o.createdAt) <= maxAge)) return 200;
   if (Date.now() - (o.notifyLock || 0) < 30000) return 409;
   const chat = await chatOf(db, o.ownerUid);
   if (!chat) return 200;
-  const text = `🛒 طلب جديد\n${await describe(db, o)}\n${o.notes || ""}`;
+  const text = `🛒 طلب جديد #${code(orderId)}\n${await describe(db, o)}\n${o.notes || ""}`;
   await db.patch(`orders/${orderId}`, { notifyLock: Date.now() }, o.updateTime); // يمنع الإرسال المكرر
   try { await send(env, chat, text); }
   catch (e) { await db.patch(`orders/${orderId}`, { notifyLock: 0 }); throw e; }
@@ -130,12 +134,18 @@ async function statusChanged(env, uid, orderId) {
   if (o.notifiedStatus === o.status) return 200;
   const chat = await chatOf(db, uid);
   if (!chat) return 200;
-  await send(env, chat, `🔄 حالة الطلب: ${STATUS[o.status]}\n${await describe(db, o)}`);
+  await send(env, chat, `🔄 #${code(orderId)} حالة الطلب: ${STATUS[o.status]}\n${await describe(db, o)}`);
   await db.patch(`orders/${orderId}`, { notifiedStatus: o.status });
   return 200;
 }
 
 export default {
+  // Cron اختياري: يعيد إرسال ما فشل خلال آخر 24 ساعة
+  async scheduled(event, env) {
+    const db = await database(env);
+    const list = (await db.recent(new Date(Date.now() - 864e5).toISOString())).filter(o => !o.notified).slice(0, 15);
+    for (const o of list) await newOrder(env, o.id, 864e5).catch(e => console.error("retry", e.message));
+  },
   async fetch(request, env) {
     const url = new URL(request.url), path = url.pathname;
     const origin = env.ALLOWED_ORIGIN || SITE;

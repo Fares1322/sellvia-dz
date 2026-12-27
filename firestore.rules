@@ -30,10 +30,19 @@ service cloud.firestore {
     match /orders/{id} {
       allow create: if validOrder(request.resource.data);
       allow read: if mine(resource.data);
-      allow delete: if mine(resource.data) && resource.data.status == 'cancelled';
+      // لمعرفة هل وصل الطلب دون كشف أي بيانات
+      allow get: if resource == null;
+      allow delete: if mine(resource.data) && resource.data.status == 'cancelled' && resource.data.get('stockDeducted', false) == false;
       allow update: if mine(resource.data)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','stockDeducted'])
+        && request.resource.data.get('stockDeducted', false) is bool
         && request.resource.data.status in ['new','confirmed','shipped','delivered','cancelled'];
+    }
+    match /stockMoves/{id} {
+      allow create: if mine(request.resource.data)
+        && request.resource.data.keys().hasOnly(['ownerUid','pageId','orderId','delta','quantityAfter','createdAt'])
+        && request.resource.data.createdAt == request.time;
+      allow read: if mine(resource.data);
     }
     function validOrder(o) {
       let p = get(/databases/$(db)/documents/pages/$(o.pageId)).data;

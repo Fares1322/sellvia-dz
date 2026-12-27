@@ -40,7 +40,7 @@ export async function stats(user) {
   const names = Object.fromEntries(ps.docs.map(d => [d.id, d.data().productName]));
   const all = os.docs.map(d => d.data());
   const draw = days => {
-    const list = all.filter(o => !days || Date.now() - o.createdAt.toDate() < days * 864e5);
+    const list = all.filter(o => !days || (F.ms(o.createdAt) && Date.now() - F.ms(o.createdAt) < days * 864e5));
     const by = s => list.filter(o => o.status === s), sum = a => a.reduce((t, o) => t + (Number(o.total) || 0), 0);
     const pct = n => list.length ? Math.round(n * 100 / list.length) + "%" : "0%";
     const card = (t, v) => `<div class="box">${t}<b>${v}</b></div>`;

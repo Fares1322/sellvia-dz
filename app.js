@@ -12,6 +12,7 @@ applyTheme();
 const { app, auth } = F;
 async function route() {
   app.onclick = app.onchange = null;
+  F.leave();
   const [, page = "", arg] = location.hash.split("/");
   try {
     if (page === "p") renderNav(null, page);
@@ -29,4 +30,6 @@ async function route() {
   } catch (e) { console.error(e); F.toast(F.errorText(e), false); }
 }
 addEventListener("hashchange", route);
+// انتهاء الجلسة أو الخروج من جهاز آخر
+F.onAuthStateChanged(auth, u => { if (!u && !/^#\/(p|login|register)|^#?\/?$/.test(location.hash)) route(); });
 route();

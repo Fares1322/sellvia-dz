@@ -8,7 +8,7 @@ export function authPage(isRegister) {
     <label>كلمة المرور<input name="password" type="password" minlength="8" required></label>
     <p class="mt-3"><button class="btn">${isRegister ? "إنشاء الحساب" : "دخول"}</button></p>
   </form>
-  ${isRegister ? '<a href="#/login">لديك حساب؟ ادخل</a>' : '<a href="#/register">حساب جديد</a> | <button id="reset">نسيت كلمة المرور</button>'}`;
+  ${isRegister ? '<a href="#/login">لديك حساب؟ ادخل</a>' : '<button type="button" class="btn alt" id="reset">نسيت كلمة المرور؟</button> <a href="#/register">حساب جديد</a>'}`;
   F.onSubmit(app.querySelector("form"), async d => {
     if (isRegister) {
       const { user } = await F.createUserWithEmailAndPassword(auth, d.email, d.password);
@@ -33,8 +33,8 @@ export function authPage(isRegister) {
   const r = app.querySelector("#reset");
   if (r) r.onclick = async () => {
     const email = app.querySelector('[name="email"]').value;
-    if (!email) return toast("اكتب بريدك أولًا", false);
-    try { await F.sendPasswordResetEmail(auth, email); toast("إن كان الحساب موجودًا فستصلك رسالة"); }
+    if (!/^\S+@\S+\.\S+$/.test(email)) return toast("اكتب بريدك الإلكتروني في الخانة أولًا", false);
+    try { await F.sendPasswordResetEmail(auth, email); toast("إن كان الحساب موجودًا فستصلك رسالة لإعادة تعيين كلمة المرور. افحص البريد المزعج أيضًا"); }
     catch (e) { toast(F.errorText(e), false); }
   };
 }

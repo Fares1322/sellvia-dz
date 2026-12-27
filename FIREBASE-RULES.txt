@@ -1,0 +1,62 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function verified() { return request.auth != null && request.auth.token.email_verified == true; }
+    function mine(d) { return verified() && d.ownerUid == request.auth.uid; }
+    function text(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+    function validPage(d) {
+      return d.keys().hasOnly(['ownerUid','slug','productName','headline','description','images','colors','colorHex','sizes','shipping','fbPixel','ttPixel','gPixel','gLabel','quantity','price','currency','shippingFee','contactPhone','published','createdAt','updatedAt'])
+        && text(d.productName, 100) && text(d.headline, 150) && d.description is string && d.description.size() <= 3000
+        && d.images is list && d.images.size() <= 5 && d.get('colorHex', []) is list && d.get('sizes', []) is list && d.get('sizes', []).size() <= 15 && d.get('shipping', {}) is map && d.colors is list && d.colors.size() <= 12
+        && d.quantity is int && d.quantity >= 0 && d.price is number && d.price >= 0
+        && d.shippingFee is number && d.shippingFee >= 0 && d.published is bool;
+    }
+    match /users/{uid} {
+      allow read, create, update: if verified() && request.auth.uid == uid;
+    }
+    match /pages/{id} {
+      allow read: if resource.data.published == true || mine(resource.data);
+      allow create: if mine(request.resource.data) && validPage(request.resource.data)
+        && getAfter(/databases/$(db)/documents/slugs/$(request.resource.data.slug)).data.pageId == id;
+      allow update: if mine(resource.data) && mine(request.resource.data) && validPage(request.resource.data)
+        && request.resource.data.slug == resource.data.slug;
+    }
+    match /slugs/{slug} {
+      allow get: if true;
+      allow create: if mine(request.resource.data) && slug.matches('^[a-z0-9-]{3,40}$')
+        && getAfter(/databases/$(db)/documents/pages/$(request.resource.data.pageId)).data.ownerUid == request.auth.uid
+        && getAfter(/databases/$(db)/documents/pages/$(request.resource.data.pageId)).data.slug == slug;
+    }
+    match /orders/{id} {
+      allow create: if validOrder(request.resource.data);
+      allow read: if mine(resource.data);
+      // لمعرفة هل وصل الطلب دون كشف أي بيانات
+      allow get: if resource == null;
+      allow delete: if mine(resource.data) && resource.data.status == 'cancelled' && resource.data.get('stockDeducted', false) == false;
+      allow update: if mine(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','stockDeducted'])
+        && request.resource.data.get('stockDeducted', false) is bool
+        && request.resource.data.status in ['new','confirmed','shipped','delivered','cancelled'];
+    }
+    match /stockMoves/{id} {
+      allow create: if mine(request.resource.data)
+        && request.resource.data.keys().hasOnly(['ownerUid','pageId','orderId','delta','quantityAfter','createdAt'])
+        && request.resource.data.createdAt == request.time;
+      allow read: if mine(resource.data);
+    }
+    function validOrder(o) {
+      let p = get(/databases/$(db)/documents/pages/$(o.pageId)).data;
+      return o.keys().hasOnly(['pageId','ownerUid','customerFirstName','customerLastName','phone','address','wilaya','commune','quantity','color','size','shippingFee','total','notes','status','createdAt'])
+        && p.published == true && o.ownerUid == p.ownerUid
+        && text(o.customerFirstName, 60) && text(o.customerLastName, 60) && text(o.address, 60)
+        && text(o.wilaya, 60) && text(o.commune, 60) && o.phone.matches('^0[5-7][0-9]{8}$')
+        && o.quantity is int && o.quantity >= 1 && o.quantity <= 20 && o.quantity <= p.quantity
+        && (p.colors.size() == 0 ? o.color == '' : o.color in p.colors)
+        && (p.get('sizes', []).size() == 0 ? o.size == '' : o.size in p.get('sizes', []))
+        && o.shippingFee == p.get('shipping', {}).get(o.wilaya, p.get('shippingFee', 0))
+        && o.total == p.price * o.quantity + o.shippingFee
+        && o.notes is string && o.notes.size() <= 500
+        && o.status == 'new' && o.createdAt == request.time;
+    }
+  }
+}

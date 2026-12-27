@@ -5,7 +5,7 @@
 <title>Sellvia DZ</title>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;800&display=swap" rel="stylesheet">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
@@ -80,16 +80,22 @@ dialog::backdrop{background:#0009}
 </style>
 </head>
 <body>
-<header class="max-w-3xl mx-auto px-4 pt-4"><button id="menu" aria-label="القائمة">☰</button><a href="#/" class="brand"><img src="icon.svg" alt="" width="36" height="36"><span dir="ltr">Sellvia DZ</span></a></header>
+<header class="max-w-3xl mx-auto px-4 pt-4"><button id="menu" aria-label="القائمة">☰</button><a href="#/" class="brand"><img src="icon-192.png" alt="" width="36" height="36"><span dir="ltr">Sellvia DZ</span></a></header>
 <aside id="side"></aside><div id="shade"></div><nav id="bottom" class="noprint"></nav>
-<main id="app" class="max-w-3xl mx-auto p-4"></main>
+<main id="app" class="max-w-3xl mx-auto p-4"><p>جارٍ التحميل…</p></main>
+<script>
+// لا شاشة بيضاء إن فشل تحميل Firebase، وبديل للصور المعطوبة
+setTimeout(function () { if (!window.appReady) document.getElementById("app").innerHTML = '<p class="box">تعذر تشغيل التطبيق. تأكد من الإنترنت.</p><button class="btn" onclick="location.reload()">إعادة المحاولة</button>'; }, 12000);
+addEventListener("error", function (e) { var i = e.target; if (i.tagName === "IMG" && !i.dataset.bad) { i.dataset.bad = 1; i.alt = "تعذر تحميل الصورة"; } }, true);
+</script>
 <div id="toast" role="status"></div>
-<footer class="text-center text-sm p-4">Sellvia DZ — الإصدار 10</footer>
+<footer class="text-center text-sm p-4">Sellvia DZ — الإصدار 11</footer>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import * as S from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const { getAuth } = A, { getFirestore } = S;
+window.appReady = true;
 // ضع هنا إعدادات مشروعك من Firebase Console (مفاتيح الويب عامة، والحماية في القواعد)
 const firebaseConfig = {
   apiKey: "AIzaSyBxS8ZOCkUBDa__59NKmKzUFjyMZn1PH6k",
@@ -134,6 +140,18 @@ async function callWorker(path, data) {
   if (!r.ok) throw new Error("تعذر الاتصال بخدمة الإشعارات");
   return r.json();
 }
+function ms(v) {
+  if (v?.toMillis) return v.toMillis();
+  if (v?.toDate) return v.toDate().getTime();
+  if (v instanceof Date) return v.getTime() || null;
+  if (typeof v === "number") return v < 1e12 ? v * 1000 : v;
+  return v?.seconds ? v.seconds * 1000 : null;
+}
+const fmtDate = v => ms(v) ? new Date(ms(v)).toLocaleString("ar-DZ", { timeZone: "Africa/Algiers", dateStyle: "medium", timeStyle: "short" }) : "تاريخ غير مسجل";
+const orderCode = id => id.toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 10);
+const leaving = [];
+const onLeave = fn => leaving.push(fn);
+const leave = () => leaving.splice(0).forEach(fn => fn());
 const errorText = e => ({
   "auth/email-already-in-use": "البريد مستخدم من قبل",
   "auth/invalid-credential": "البريد أو كلمة المرور غير صحيحة",
@@ -141,7 +159,7 @@ const errorText = e => ({
   "auth/too-many-requests": "محاولات كثيرة، انتظر قليلًا",
   "permission-denied": "غير مسموح بهذه العملية"
 })[e.code] || e.message || "حدث خطأ، حاول مجددًا";
-return {app,auth,db,esc,link,toast,onSubmit,errorText,callWorker};
+return {app,auth,db,esc,link,toast,onSubmit,errorText,callWorker,ms,fmtDate,orderCode,onLeave,leave};
 })() };
 const {startPixels,startGoogle,trackOrder} = (() => {
 // Pixel فيسبوك وتيك توك (في الصفحة العامة فقط)
@@ -189,7 +207,7 @@ function trackOrder(p, value) {
 function load(src) { const s = document.createElement("script"); s.async = true; s.src = src; document.head.append(s); }
 return {startPixels,startGoogle,trackOrder};
 })();
-const {WILAYAS,productView,orderForm,bindView,publicPage} = (() => {
+const {WILAYAS,productView,orderForm,bindView,flushPending,publicPage} = (() => {
 const { app, db, esc } = F;
 const WILAYAS = "أدرار,الشلف,الأغواط,أم البواقي,باتنة,بجاية,بسكرة,بشار,البليدة,البويرة,تمنراست,تبسة,تلمسان,تيارت,تيزي وزو,الجزائر,الجلفة,جيجل,سطيف,سعيدة,سكيكدة,سيدي بلعباس,عنابة,قالمة,قسنطينة,المدية,مستغانم,المسيلة,معسكر,ورقلة,وهران,البيض,إليزي,برج بوعريريج,بومرداس,الطارف,تندوف,تيسمسيلت,الوادي,خنشلة,سوق أهراس,تيبازة,ميلة,عين الدفلى,النعامة,عين تموشنت,غرداية,غليزان,تيميمون,برج باجي مختار,أولاد جلال,بني عباس,عين صالح,عين قزام,تقرت,جانت,المغير,المنيعة".split(",");
 if (USE_69_WILAYAS) WILAYAS.push(..."أفلو,بريكة,قصر الشلالة,مسعد,عين وسارة,بوسعادة,الأبيض سيدي الشيخ,القنطرة,بئر العاتر,قصر البخاري,العريشة".split(","));
@@ -243,30 +261,63 @@ async function notifySeller(orderId) {
     try { await F.callWorker("/notify", { orderId }); return; } catch (e) { console.warn(e.message); }
   }
 }
+// طلب معلّق محفوظ على الجهاز حتى يؤكده الخادم (نفس المعرّف يمنع التكرار)
+const KEY = "pendingOrder";
+const store = {
+  get: () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } },
+  set: v => { try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch {} }
+};
+let sending = null;
+function flushPending() {
+  return sending ||= (async () => {
+    const q = store.get();
+    if (!q) return "none";
+    if (!navigator.onLine) return "offline";
+    const ref = F.doc(db, "orders", q.id);
+    try { await F.setDoc(ref, { ...q.data, createdAt: F.serverTimestamp() }); }
+    catch (e) {
+      if (e.code !== "permission-denied") return "offline";
+      // الرفض إما لأنه وصل سابقًا (القراءة ممنوعة) أو لأنه غير صالح
+      const exists = await F.getDoc(ref).then(s => s.exists(), x => x.code === "permission-denied");
+      if (!exists) { store.set(null); return "rejected"; }
+    }
+    store.set(null);
+    notifySeller(q.id);
+    return "sent";
+  })().finally(() => sending = null);
+}
+addEventListener("online", async () => { if (await flushPending() === "sent") F.toast("وصلنا طلبك المحفوظ"); });
 async function publicPage(slug) {
   app.innerHTML = "<p>جارٍ التحميل…</p>";
   let id, p;
   try {
-    id = (await F.getDoc(F.doc(db, "slugs", slug))).data().pageId;
-    p = (await F.getDoc(F.doc(db, "pages", id))).data();
-    if (!p.published) throw 0;
-  } catch { app.innerHTML = '<p class="box">هذه الصفحة غير متاحة.</p>'; return; }
+    id = (await F.getDoc(F.doc(db, "slugs", slug))).data()?.pageId;
+    p = id && (await F.getDoc(F.doc(db, "pages", id))).data();
+    if (!p?.published) throw { code: "permission-denied" };
+  } catch (e) {
+    app.innerHTML = e.code === "permission-denied" ? '<p class="box">هذه الصفحة غير متاحة.</p>'
+      : '<p class="box">تعذر تحميل المنتج. تأكد من الإنترنت.</p><button class="btn" onclick="location.reload()">إعادة المحاولة</button>';
+    return;
+  }
   app.innerHTML = productView(p) + orderForm(p);
   bindView(app, p);
   startPixels(p);
+  flushPending().then(r => { if (r === "sent") F.toast("وصلنا طلبك المحفوظ"); });
   const form = app.querySelector("form.order");
   if (form) F.onSubmit(form, async ({ website, ...d }) => {
     if (website) return;
+    if (store.get() && await flushPending() === "offline") return F.toast("لديك طلب محفوظ لم يُرسل بعد، تأكد من الإنترنت", false);
     for (const k in d) d[k] = d[k].trim();
     const quantity = Number(d.quantity), shippingFee = feeFor(p, d.wilaya);
-    const order = await F.addDoc(F.collection(db, "orders"), { ...d, color: d.color || "", size: d.size || "", quantity, shippingFee,
-      total: p.price * quantity + shippingFee, pageId: id, ownerUid: p.ownerUid, status: "new", createdAt: F.serverTimestamp() });
-    notifySeller(order.id);
-    trackOrder(p, p.price * quantity + shippingFee);
-    form.outerHTML = '<p class="box text-teal-800 font-extrabold">وصلنا طلبك. سنتصل بك لتأكيده.</p>';
+    store.set({ id: F.doc(F.collection(db, "orders")).id, data: { ...d, color: d.color || "", size: d.size || "", quantity, shippingFee,
+      total: p.price * quantity + shippingFee, pageId: id, ownerUid: p.ownerUid, status: "new" } });
+    const result = await Promise.race([flushPending(), new Promise(r => setTimeout(r, 12000, "offline"))]);
+    if (result === "rejected") throw new Error("رُفض الطلب: قد يكون السعر أو المخزون تغيّر. أعد تحميل الصفحة");
+    if (result === "sent") trackOrder(p, p.price * quantity + shippingFee);
+    form.outerHTML = `<p class="box text-teal-800 font-extrabold">${result === "sent" ? "وصلنا طلبك. سنتصل بك لتأكيده." : "طلبك محفوظ على هاتفك ولم يصلنا بعد. أعد فتح هذه الصفحة عند توفر الإنترنت ليُرسل."}</p>`;
   });
 }
-return {WILAYAS,productView,orderForm,bindView,publicPage};
+return {WILAYAS,productView,orderForm,bindView,flushPending,publicPage};
 })();
 const {builder} = (() => {
 const { app, db, esc, toast } = F;
@@ -368,7 +419,7 @@ async function builder(user, id) {
     if (bad) return toast(bad, false);
     if (publish) data.published = true;
     try {
-      if (id) { data.slug = p.slug; await F.updateDoc(F.doc(db, "pages", id), data); }
+      if (id) { data.slug = p.slug; if (data.quantity === p.quantity) delete data.quantity; await F.updateDoc(F.doc(db, "pages", id), data); }
       else {
         if (data.slug.length < 3) data.slug = "p-" + Math.random().toString(36).slice(2, 8);
         if ((await F.getDoc(F.doc(db, "slugs", data.slug))).exists()) return toast("اسم الرابط مستخدم، اختر غيره", false);
@@ -474,7 +525,7 @@ function drawLabel(o, page, id, sender) {
   text("الدفع عند الاستلام", 120, 52);
   line(165);
   text(`المرسل: ${sender}`, 230, 40, { w: 700 });
-  text(page.contactPhone, 230, 40, { at: 60, align: "left" });
+  text(page.contactPhone || "", 230, 40, { at: 60, align: "left" });
   line(270);
   text("المرسل إليه", 335, 38, { bold: false });
   text(`${o.customerFirstName} ${o.customerLastName}`, 420, 70);
@@ -486,13 +537,13 @@ function drawLabel(o, page, id, sender) {
   x.fillStyle = "#000"; x.fillRect(30, 714, 1121, 190);
   text(o.wilaya, 845, 96, { color: "#fff", w: 800 });
   if (n && n <= 58) text(String(n).padStart(2, "0"), 862, 150, { at: 60, align: "left", color: "#fff" });
-  text(`المنتج: ${page.productName}`, 980, 46);
+  text(`المنتج: ${page.productName || "-"}`, 980, 46);
   text(`الكمية: ${o.quantity}    اللون: ${o.color || "-"}    المقاس: ${o.size || "-"}`, 1055, 46);
   text(`ملاحظات: ${o.notes || "-"}`, 1125, 36, { bold: false });
   line(1165);
   text("المبلغ المطلوب تحصيله", 1230, 40, { at: 590, align: "center" });
-  text(`${o.total} ${page.currency}`, 1350, 110, { at: 590, align: "center" });
-  text(`منها التوصيل: ${o.shippingFee} ${page.currency}`, 1410, 36, { at: 590, align: "center", bold: false });
+  text(`${o.total ?? "-"} ${page.currency || "دج"}`, 1350, 110, { at: 590, align: "center" });
+  text(`منها التوصيل: ${o.shippingFee ?? "-"} ${page.currency || "دج"}`, 1410, 36, { at: 590, align: "center", bold: false });
   line(1445);
   const code = id.toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 10);
   const bars = [...`*${code}*`].flatMap(ch => [...P[C.indexOf(ch)]].map((b, i) => [b === "1" ? 3 : 1, i % 2 === 0]).concat([[1, false]]));
@@ -536,7 +587,7 @@ function authPage(isRegister) {
     <label>كلمة المرور<input name="password" type="password" minlength="8" required></label>
     <p class="mt-3"><button class="btn">${isRegister ? "إنشاء الحساب" : "دخول"}</button></p>
   </form>
-  ${isRegister ? '<a href="#/login">لديك حساب؟ ادخل</a>' : '<a href="#/register">حساب جديد</a> | <button id="reset">نسيت كلمة المرور</button>'}`;
+  ${isRegister ? '<a href="#/login">لديك حساب؟ ادخل</a>' : '<button type="button" class="btn alt" id="reset">نسيت كلمة المرور؟</button> <a href="#/register">حساب جديد</a>'}`;
   F.onSubmit(app.querySelector("form"), async d => {
     if (isRegister) {
       const { user } = await F.createUserWithEmailAndPassword(auth, d.email, d.password);
@@ -561,8 +612,8 @@ function authPage(isRegister) {
   const r = app.querySelector("#reset");
   if (r) r.onclick = async () => {
     const email = app.querySelector('[name="email"]').value;
-    if (!email) return toast("اكتب بريدك أولًا", false);
-    try { await F.sendPasswordResetEmail(auth, email); toast("إن كان الحساب موجودًا فستصلك رسالة"); }
+    if (!/^\S+@\S+\.\S+$/.test(email)) return toast("اكتب بريدك الإلكتروني في الخانة أولًا", false);
+    try { await F.sendPasswordResetEmail(auth, email); toast("إن كان الحساب موجودًا فستصلك رسالة لإعادة تعيين كلمة المرور. افحص البريد المزعج أيضًا"); }
     catch (e) { toast(F.errorText(e), false); }
   };
 }
@@ -577,7 +628,7 @@ async function dashboard(user) {
   <a class="btn" href="#/new">إنشاء صفحة هبوط جديدة</a> <a class="btn alt" href="#/orders">طلباتي</a> <a class="btn alt" href="#/settings">الإعدادات</a> <button class="btn alt" id="out">خروج</button>
   ${snap.empty ? '<p class="box">لا توجد صفحات بعد. أنشئ أول صفحة لمنتجك.</p>' : ""}
   ${snap.docs.map(d => { const p = d.data(); return `<div class="box">
-    <b>${esc(p.productName)}</b> (${p.published ? "منشورة" : "مسودة"})
+    <b>${esc(p.productName)}</b> (${p.published ? "منشورة" : "مسودة"}) — المخزون: ${esc(p.quantity)}
     <p dir="ltr" class="text-sm break-all">${esc(F.link(p.slug))}</p>
     <button class="btn" data-pub="${d.id}" data-on="${p.published}">${p.published ? "إلغاء النشر" : "نشر"}</button>
     <a class="btn alt" href="#/edit/${d.id}">تعديل</a>
@@ -598,6 +649,38 @@ async function dashboard(user) {
 }
 return {dashboard};
 })();
+const {stockPlan,setStatus} = (() => {
+const { db } = F;
+const ACTIVE = ["confirmed", "shipped", "delivered"];
+// المخزون يُخصم عند التأكيد، ويعود عند الإلغاء أو الرجوع إلى «جديد» إن كان قد خُصم
+function stockPlan(o, next) {
+  const held = o.stockDeducted === true;
+  // طلب قديم مؤكد قبل V11: عولج مخزونه يدويًا فلا نلمسه
+  if (o.stockDeducted === undefined && ACTIVE.includes(o.status) && next !== "cancelled" && next !== "new") return { delta: 0 };
+  if (ACTIVE.includes(next) && !held) return { delta: -o.quantity, held: true };
+  if (!ACTIVE.includes(next) && held) return { delta: o.quantity, held: false };
+  return { delta: 0 };
+}
+async function setStatus(orderId, next) {
+  await F.runTransaction(db, async tx => {
+    const ref = F.doc(db, "orders", orderId);
+    const o = (await tx.get(ref)).data();
+    if (o.status === next) return;
+    const pageRef = F.doc(db, "pages", o.pageId), page = (await tx.get(pageRef)).data();
+    const { delta, held } = stockPlan(o, next);
+    const change = { status: next };
+    if (delta) {
+      const quantity = page.quantity + delta;
+      if (quantity < 0) throw new Error(`المخزون غير كافٍ (المتوفر ${page.quantity})`);
+      change.stockDeducted = held;
+      tx.update(pageRef, { quantity, updatedAt: F.serverTimestamp() });
+      tx.set(F.doc(F.collection(db, "stockMoves")), { ownerUid: o.ownerUid, pageId: o.pageId, orderId, delta, quantityAfter: quantity, createdAt: F.serverTimestamp() });
+    }
+    tx.update(ref, change);
+  });
+}
+return {stockPlan,setStatus};
+})();
 const {orders} = (() => {
 const { app, db, esc } = F;
 const S = { new: "جديد", confirmed: "مؤكد", shipped: "مرسل", delivered: "مسلّم", cancelled: "ملغى" };
@@ -605,23 +688,29 @@ async function orders(user, pageId) {
   app.innerHTML = "<p>جارٍ التحميل…</p>";
   const cond = [F.where("ownerUid", "==", user.uid)];
   if (pageId) cond.push(F.where("pageId", "==", pageId));
-  const [snap, pages] = await Promise.all([
-    F.getDocs(F.query(F.collection(db, "orders"), ...cond)),
-    F.getDocs(F.query(F.collection(db, "pages"), F.where("ownerUid", "==", user.uid)))]);
+  const pages = await F.getDocs(F.query(F.collection(db, "pages"), F.where("ownerUid", "==", user.uid)));
   const byId = Object.fromEntries(pages.docs.map(d => [d.id, d.data()]));
-  const rows = snap.docs.sort((a, b) => b.data().createdAt - a.data().createdAt);
-  app.innerHTML = `<a href="#/dashboard">رجوع</a><h1>الطلبات (${rows.length})</h1>
+  let rows = [];
+  const draw = () => {
+    app.innerHTML = `<a href="#/dashboard">رجوع</a><h1>الطلبات (${rows.length})</h1>
   ${rows.some(d => d.data().status === "cancelled") ? '<button class="btn del" data-remove="all">حذف كل الطلبات الملغاة</button>' : ""}
   ${rows.length ? "" : '<p class="box">لا توجد طلبات بعد. انشر صفحتك وشارك رابطها.</p>'}
   ${rows.map(d => { const o = d.data(); return `<div class="box">
     <b>${esc(o.customerFirstName)} ${esc(o.customerLastName)}</b> — <a dir="ltr" href="tel:${esc(o.phone)}">${esc(o.phone)}</a>
+    <p><small>رقم الطلب: ${F.orderCode(d.id)}</small></p>
     <p>${esc(byId[o.pageId]?.productName)} × ${esc(o.quantity)} ${esc(o.color)} ${esc(o.size)}</p>
-    <p>التوصيل: ${esc(o.shippingFee)} — المجموع: <b>${esc(o.total)}</b></p>
+    <p>التوصيل: ${esc(o.shippingFee ?? "-")} — المجموع: <b>${esc(o.total ?? "-")}</b></p>
     <p>${esc(o.wilaya)}، ${esc(o.commune)}، ${esc(o.address)}</p>
-    <p>${esc(o.notes)}</p><small>${o.createdAt.toDate().toLocaleString("ar-DZ")}</small>
+    <p>${esc(o.notes)}</p><small>${F.fmtDate(o.createdAt)}</small>
     <select data-id="${d.id}">${Object.entries(S).map(([k, v]) => `<option value="${k}" ${k === o.status ? "selected" : ""}>${v}</option>`).join("")}</select>
     ${o.status === "cancelled" ? `<div class="row"><button class="btn del" data-remove="${d.id}">حذف الطلب</button></div>` : ""}
     <div class="row"><button class="btn alt" data-label="png" data-order="${d.id}">ملصق PNG</button><button class="btn alt" data-label="pdf" data-order="${d.id}">ملصق PDF</button></div></div>`; }).join("")}`;
+  };
+  // تحديث فوري، الأحدث أولًا، والطلبات بلا تاريخ في الأسفل
+  F.onLeave(F.onSnapshot(F.query(F.collection(db, "orders"), ...cond), snap => {
+    rows = [...snap.docs].sort((a, b) => (F.ms(b.data().createdAt) ?? 0) - (F.ms(a.data().createdAt) ?? 0));
+    draw();
+  }, e => { app.innerHTML = `<p class="box">تعذر تحميل الطلبات: ${esc(F.errorText(e))}</p>`; }));
   app.onclick = async e => {
     const { label, order, remove } = e.target.dataset;
     if (remove) {
@@ -629,19 +718,22 @@ async function orders(user, pageId) {
       if (!confirm(`حذف ${ids.length} طلب ملغى نهائيًا؟ لا يمكن التراجع.`)) return;
       e.target.disabled = true;
       try { for (const id of ids) await F.deleteDoc(F.doc(db, "orders", id)); F.toast("تم الحذف"); }
-      catch (err) { F.toast(err.code === "permission-denied" ? "انشر ملف firestore.rules الجديد" : F.errorText(err), false); }
-      return orders(user, pageId);
+      catch (err) { F.toast(F.errorText(err), false); }
+      return;
     }
     if (!label) return;
     const o = rows.find(d => d.id === order).data();
-    try { await exportLabel(o, byId[o.pageId], order, label, user.displayName || "Sellvia DZ"); }
+    try { await exportLabel(o, byId[o.pageId] || {}, order, label, user.displayName || "Sellvia DZ"); }
     catch (err) { console.error(err); F.toast("تعذر إنشاء الملصق", false); }
   };
   app.onchange = async e => {
-    try { await F.updateDoc(F.doc(db, "orders", e.target.dataset.id), { status: e.target.value }); F.toast("تم تحديث الحالة");
-      F.callWorker("/status", { orderId: e.target.dataset.id, idToken: await user.getIdToken() }).catch(x => F.toast(x.message, false));
-      await orders(user, pageId); }
-    catch (err) { F.toast(F.errorText(err), false); }
+    const id = e.target.dataset.id;
+    e.target.disabled = true;
+    try {
+      await setStatus(id, e.target.value);
+      F.toast("تم تحديث الحالة");
+      F.callWorker("/status", { orderId: id, idToken: await user.getIdToken() }).catch(x => F.toast(x.message, false));
+    } catch (err) { F.toast(err.code === "permission-denied" ? "انشر firestore.rules الخاص بالإصدار 11" : F.errorText(err), false); draw(); }
   };
 }
 return {orders};
@@ -688,7 +780,7 @@ async function stats(user) {
   const names = Object.fromEntries(ps.docs.map(d => [d.id, d.data().productName]));
   const all = os.docs.map(d => d.data());
   const draw = days => {
-    const list = all.filter(o => !days || Date.now() - o.createdAt.toDate() < days * 864e5);
+    const list = all.filter(o => !days || (F.ms(o.createdAt) && Date.now() - F.ms(o.createdAt) < days * 864e5));
     const by = s => list.filter(o => o.status === s), sum = a => a.reduce((t, o) => t + (Number(o.total) || 0), 0);
     const pct = n => list.length ? Math.round(n * 100 / list.length) + "%" : "0%";
     const card = (t, v) => `<div class="box">${t}<b>${v}</b></div>`;
@@ -761,6 +853,7 @@ applyTheme();
 const { app, auth } = F;
 async function route() {
   app.onclick = app.onchange = null;
+  F.leave();
   const [, page = "", arg] = location.hash.split("/");
   try {
     if (page === "p") renderNav(null, page);
@@ -778,6 +871,8 @@ async function route() {
   } catch (e) { console.error(e); F.toast(F.errorText(e), false); }
 }
 addEventListener("hashchange", route);
+// انتهاء الجلسة أو الخروج من جهاز آخر
+F.onAuthStateChanged(auth, u => { if (!u && !/^#\/(p|login|register)|^#?\/?$/.test(location.hash)) route(); });
 route();
 })();
 </script>

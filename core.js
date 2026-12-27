@@ -36,6 +36,18 @@ export async function callWorker(path, data) {
   if (!r.ok) throw new Error("تعذر الاتصال بخدمة الإشعارات");
   return r.json();
 }
+export function ms(v) {
+  if (v?.toMillis) return v.toMillis();
+  if (v?.toDate) return v.toDate().getTime();
+  if (v instanceof Date) return v.getTime() || null;
+  if (typeof v === "number") return v < 1e12 ? v * 1000 : v;
+  return v?.seconds ? v.seconds * 1000 : null;
+}
+export const fmtDate = v => ms(v) ? new Date(ms(v)).toLocaleString("ar-DZ", { timeZone: "Africa/Algiers", dateStyle: "medium", timeStyle: "short" }) : "تاريخ غير مسجل";
+export const orderCode = id => id.toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 10);
+const leaving = [];
+export const onLeave = fn => leaving.push(fn);
+export const leave = () => leaving.splice(0).forEach(fn => fn());
 export const errorText = e => ({
   "auth/email-already-in-use": "البريد مستخدم من قبل",
   "auth/invalid-credential": "البريد أو كلمة المرور غير صحيحة",

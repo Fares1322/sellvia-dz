@@ -54,26 +54,59 @@ async function notifySeller(orderId) {
     try { await F.callWorker("/notify", { orderId }); return; } catch (e) { console.warn(e.message); }
   }
 }
+// طلب معلّق محفوظ على الجهاز حتى يؤكده الخادم (نفس المعرّف يمنع التكرار)
+const KEY = "pendingOrder";
+const store = {
+  get: () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } },
+  set: v => { try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch {} }
+};
+let sending = null;
+export function flushPending() {
+  return sending ||= (async () => {
+    const q = store.get();
+    if (!q) return "none";
+    if (!navigator.onLine) return "offline";
+    const ref = F.doc(db, "orders", q.id);
+    try { await F.setDoc(ref, { ...q.data, createdAt: F.serverTimestamp() }); }
+    catch (e) {
+      if (e.code !== "permission-denied") return "offline";
+      // الرفض إما لأنه وصل سابقًا (القراءة ممنوعة) أو لأنه غير صالح
+      const exists = await F.getDoc(ref).then(s => s.exists(), x => x.code === "permission-denied");
+      if (!exists) { store.set(null); return "rejected"; }
+    }
+    store.set(null);
+    notifySeller(q.id);
+    return "sent";
+  })().finally(() => sending = null);
+}
+addEventListener("online", async () => { if (await flushPending() === "sent") F.toast("وصلنا طلبك المحفوظ"); });
 export async function publicPage(slug) {
   app.innerHTML = "<p>جارٍ التحميل…</p>";
   let id, p;
   try {
-    id = (await F.getDoc(F.doc(db, "slugs", slug))).data().pageId;
-    p = (await F.getDoc(F.doc(db, "pages", id))).data();
-    if (!p.published) throw 0;
-  } catch { app.innerHTML = '<p class="box">هذه الصفحة غير متاحة.</p>'; return; }
+    id = (await F.getDoc(F.doc(db, "slugs", slug))).data()?.pageId;
+    p = id && (await F.getDoc(F.doc(db, "pages", id))).data();
+    if (!p?.published) throw { code: "permission-denied" };
+  } catch (e) {
+    app.innerHTML = e.code === "permission-denied" ? '<p class="box">هذه الصفحة غير متاحة.</p>'
+      : '<p class="box">تعذر تحميل المنتج. تأكد من الإنترنت.</p><button class="btn" onclick="location.reload()">إعادة المحاولة</button>';
+    return;
+  }
   app.innerHTML = productView(p) + orderForm(p);
   bindView(app, p);
   startPixels(p);
+  flushPending().then(r => { if (r === "sent") F.toast("وصلنا طلبك المحفوظ"); });
   const form = app.querySelector("form.order");
   if (form) F.onSubmit(form, async ({ website, ...d }) => {
     if (website) return;
+    if (store.get() && await flushPending() === "offline") return F.toast("لديك طلب محفوظ لم يُرسل بعد، تأكد من الإنترنت", false);
     for (const k in d) d[k] = d[k].trim();
     const quantity = Number(d.quantity), shippingFee = feeFor(p, d.wilaya);
-    const order = await F.addDoc(F.collection(db, "orders"), { ...d, color: d.color || "", size: d.size || "", quantity, shippingFee,
-      total: p.price * quantity + shippingFee, pageId: id, ownerUid: p.ownerUid, status: "new", createdAt: F.serverTimestamp() });
-    notifySeller(order.id);
-    trackOrder(p, p.price * quantity + shippingFee);
-    form.outerHTML = '<p class="box text-teal-800 font-extrabold">وصلنا طلبك. سنتصل بك لتأكيده.</p>';
+    store.set({ id: F.doc(F.collection(db, "orders")).id, data: { ...d, color: d.color || "", size: d.size || "", quantity, shippingFee,
+      total: p.price * quantity + shippingFee, pageId: id, ownerUid: p.ownerUid, status: "new" } });
+    const result = await Promise.race([flushPending(), new Promise(r => setTimeout(r, 12000, "offline"))]);
+    if (result === "rejected") throw new Error("رُفض الطلب: قد يكون السعر أو المخزون تغيّر. أعد تحميل الصفحة");
+    if (result === "sent") trackOrder(p, p.price * quantity + shippingFee);
+    form.outerHTML = `<p class="box text-teal-800 font-extrabold">${result === "sent" ? "وصلنا طلبك. سنتصل بك لتأكيده." : "طلبك محفوظ على هاتفك ولم يصلنا بعد. أعد فتح هذه الصفحة عند توفر الإنترنت ليُرسل."}</p>`;
   });
 }

@@ -99,7 +99,7 @@ export async function builder(user, id) {
     if (bad) return toast(bad, false);
     if (publish) data.published = true;
     try {
-      if (id) { data.slug = p.slug; await F.updateDoc(F.doc(db, "pages", id), data); }
+      if (id) { data.slug = p.slug; if (data.quantity === p.quantity) delete data.quantity; await F.updateDoc(F.doc(db, "pages", id), data); }
       else {
         if (data.slug.length < 3) data.slug = "p-" + Math.random().toString(36).slice(2, 8);
         if ((await F.getDoc(F.doc(db, "slugs", data.slug))).exists()) return toast("اسم الرابط مستخدم، اختر غيره", false);
