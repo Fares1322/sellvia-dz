@@ -1,6 +1,6 @@
 import * as F from "./core.js";
 const { app, db, esc } = F;
-const S = { new: "جديد", confirmed: "مؤكد", shipped: "مرسل", delivered: "مسلّم", cancelled: "ملغى" };
+const S = { new: "جديد", confirmed: "مؤكد", shipped: "مرسل", delivered: "مسلّم", cancelled: "ملغى", noanswer: "لم يرد", returned: "مرتجع" };
 // رسم التقرير المعروض على صورة
 function toPng(report) {
   const cards = [...report.querySelectorAll(".stats .box")];
@@ -53,7 +53,7 @@ export async function stats(user) {
     app.querySelector("#report").innerHTML = `<p>${days ? `آخر ${days} يومًا` : "كل الفترة"} — طُبع في ${new Date().toLocaleDateString("ar-DZ")}</p>
     <div class="stats">${card("كل الطلبات", list.length)}${card("مبيعات مسلّمة (دج)", sum(by("delivered")))}
     ${card("قيد التحصيل (دج)", sum([...by("confirmed"), ...by("shipped")]))}${card("نسبة التسليم", pct(by("delivered").length))}
-    ${Object.entries(S).map(([k, n]) => card(n, by(k).length)).join("")}${card("نسبة الإلغاء", pct(by("cancelled").length))}</div>
+    ${Object.entries(S).map(([k, n]) => card(n, by(k).length)).join("")}${card("نسبة الإلغاء", pct(by("cancelled").length))}${card("نسبة المرتجعات", pct(by("returned").length))}</div>
     ${table("حسب المنتج", o => names[o.pageId] || "صفحة محذوفة")}${table("حسب الولاية", o => o.wilaya)}`;
   };
   app.innerHTML = `<h1>الإحصائيات</h1><div class="row noprint"><select id="range" class="grow"><option value="0">كل الفترة</option><option value="7">آخر 7 أيام</option><option value="30">آخر 30 يومًا</option></select><button class="btn" id="print">طباعة / PDF</button><button class="btn alt" id="png">صورة PNG</button></div><div id="report"></div>`;

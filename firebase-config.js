@@ -9,3 +9,5 @@ export const firebaseConfig = {
 };
 // false = قائمة 58 ولاية (المعتمدة لدى شركات التوصيل)، true = إضافة الولايات الجديدة (69)
 export const USE_69_WILAYAS = false;
+// App Check: ضع مفتاح الموقع من reCAPTCHA v3 لتفعيله (اتركه فارغًا لتعطيله)
+export const RECAPTCHA_SITE_KEY = "";

@@ -39,7 +39,7 @@ service cloud.firestore {
       allow update: if mine(resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','stockDeducted'])
         && request.resource.data.get('stockDeducted', false) is bool
-        && request.resource.data.status in ['new','confirmed','shipped','delivered','cancelled'];
+        && request.resource.data.status in ['new','confirmed','shipped','delivered','cancelled','noanswer','returned'];
     }
     match /stockMoves/{id} {
       allow create: if mine(request.resource.data)

@@ -26,6 +26,8 @@ function setupSearch() {
 new MutationObserver(runSearch).observe(document.getElementById("app"), { childList: true, subtree: true });
 export function renderNav(user, page) {
   setupSearch();
+  const brand = document.querySelector("header .brand");
+  if (page === "p") brand.removeAttribute("href"); else brand.setAttribute("href", "#/");
   const show = !!user && page !== "p";
   document.body.classList.toggle("nav", show);
   const side = document.getElementById("side"), bottom = document.getElementById("bottom");

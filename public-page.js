@@ -102,11 +102,25 @@ export async function publicPage(slug) {
     if (store.get() && await flushPending() === "offline") return F.toast("لديك طلب محفوظ لم يُرسل بعد، تأكد من الإنترنت", false);
     for (const k in d) d[k] = d[k].trim();
     const quantity = Number(d.quantity), shippingFee = feeFor(p, d.wilaya);
-    store.set({ id: F.doc(F.collection(db, "orders")).id, data: { ...d, color: d.color || "", size: d.size || "", quantity, shippingFee,
+    const orderId = F.doc(F.collection(db, "orders")).id;
+    store.set({ id: orderId, data: { ...d, color: d.color || "", size: d.size || "", quantity, shippingFee,
       total: p.price * quantity + shippingFee, pageId: id, ownerUid: p.ownerUid, status: "new" } });
     const result = await Promise.race([flushPending(), new Promise(r => setTimeout(r, 12000, "offline"))]);
     if (result === "rejected") throw new Error("رُفض الطلب: قد يكون السعر أو المخزون تغيّر. أعد تحميل الصفحة");
     if (result === "sent") trackOrder(p, p.price * quantity + shippingFee);
-    form.outerHTML = `<p class="box text-teal-800 font-extrabold">${result === "sent" ? "وصلنا طلبك. سنتصل بك لتأكيده." : "طلبك محفوظ على هاتفك ولم يصلنا بعد. أعد فتح هذه الصفحة عند توفر الإنترنت ليُرسل."}</p>`;
+    const sent = result === "sent";
+    const steps = [[sent ? "استلمنا طلبك" : "طلبك محفوظ على هاتفك", sent], ["نتصل بك لتأكيد التفاصيل", false], ["يصلك منتجك وتدفع عند الاستلام", false]];
+    app.innerHTML = `<section class="box thanks">
+      <div class="tick" aria-hidden="true">${sent ? "✓" : "…"}</div>
+      <h1>شكرًا لك، ${esc(d.customerFirstName)}!</h1>
+      <p class="lead">${sent ? "تم تقديم طلبك بنجاح، وسيتصل بك فريقنا في أقرب وقت لتأكيده." : "لم يصلنا طلبك بعد. أبقِ هذه الصفحة مفتوحة حتى يعود الإنترنت ليُرسل تلقائيًا."}</p>
+      <p class="num">رقم الطلب <b dir="ltr">#${F.orderCode(orderId)}</b></p>
+      <div class="summary">${p.images[0] ? `<img src="${esc(p.images[0])}" alt="">` : ""}<span>${esc(p.productName)} × ${quantity}<small>${esc([d.color, d.size, d.wilaya].filter(Boolean).join("، "))}</small></span><b>${money(p.price * quantity + shippingFee, p)}</b></div>
+      <ol>${steps.map(([t, done]) => `<li class="${done ? "done" : ""}">${t}</li>`).join("")}</ol>
+      <p><small>يرجى إبقاء هاتفك متاحًا لاستقبال مكالمتنا.</small></p>
+      <a class="btn w-full wa" target="_blank" rel="noopener" href="https://wa.me/${String(p.contactPhone).replace(/\D/g, "").replace(/^0/, "213")}?text=${encodeURIComponent("مرحبًا، بخصوص طلبي رقم " + F.orderCode(orderId))}">تواصل معنا عبر واتساب</a>
+      <button type="button" class="btn alt w-full" id="back">العودة إلى المنتج</button></section>`;
+    app.querySelector("#back").onclick = () => publicPage(slug);
+    scrollTo(0, 0);
   });
 }

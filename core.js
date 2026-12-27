@@ -2,12 +2,14 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { firebaseConfig } from "./firebase-config.js";
+import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
+import { firebaseConfig, RECAPTCHA_SITE_KEY } from "./firebase-config.js";
 export * from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 export * from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const fb = initializeApp(firebaseConfig);
 export const auth = getAuth(fb), db = getFirestore(fb);
 auth.languageCode = "ar";
+if (RECAPTCHA_SITE_KEY) initializeAppCheck(fb, { provider: new ReCaptchaV3Provider(RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: true });
 export const app = document.getElementById("app");
 // منع حقن HTML: كل نص من المستخدم يمر من هنا
 export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);

@@ -3,7 +3,7 @@
 const API_KEY = "AIzaSyBxS8ZOCkUBDa__59NKmKzUFjyMZn1PH6k"; // مفتاح الويب العام
 const SITE = "https://fares1322.github.io";
 const BOT = "SellviaDZ_Notify_bot";
-const STATUS = { new: "جديد", confirmed: "مؤكد", shipped: "مرسل", delivered: "مسلّم", cancelled: "ملغى" };
+const STATUS = { new: "جديد", confirmed: "مؤكد", shipped: "مرسل", delivered: "مسلّم", cancelled: "ملغى", noanswer: "لم يرد", returned: "مرتجع" };
 const HELP = "📚 الأوامر\n/start ربط البوت وعرض Chat ID\n/orders أحدث الطلبات\n/status إحصائيات الطلبات\n/support الدعم\n/help هذه القائمة";
 const enc = new TextEncoder();
 const b64 = d => btoa(String.fromCharCode(...new Uint8Array(typeof d === "string" ? enc.encode(d) : d))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

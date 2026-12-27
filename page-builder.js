@@ -2,19 +2,6 @@ import * as F from "./core.js";
 import { productView, orderForm, bindView, WILAYAS } from "./public-page.js";
 const { app, db, esc, toast } = F;
 const digits = s => String(s).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
-// تصغير الصورة وحفظها داخل Firestore (بدون Storage)
-async function shrink(file) {
-  const bmp = await createImageBitmap(file);
-  const c = document.createElement("canvas");
-  for (let max = 1000; ; max *= 0.8) {
-    const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
-    c.width = bmp.width * k; c.height = bmp.height * k;
-    const x = c.getContext("2d");
-    x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
-    const url = c.toDataURL("image/jpeg", 0.72);
-    if (url.length < 170000) return url;
-  }
-}
 export async function builder(user, id) {
   app.innerHTML = "<p>جارٍ التحميل…</p>";
   const p = id ? (await F.getDoc(F.doc(db, "pages", id))).data() : { currency: "دج", quantity: 10 };
@@ -35,7 +22,7 @@ export async function builder(user, id) {
     ${field("quantity", "المخزون", 'inputmode="numeric"')}
     ${field("contactPhone", "هاتف / واتساب *", 'type="tel" dir="ltr"')}
   </div>
-  <div class="box"><label>صور المنتج (حتى 5)<input type="file" id="files" accept="image/*" multiple></label><div id="imgs" class="row"></div></div>
+  <div class="box"><label>رابط صورة المنتج (حتى 5)<input id="iurl" type="url" dir="ltr" placeholder="https://…/photo.jpg"></label><button type="button" class="btn alt" id="addi">إضافة الصورة</button><div id="imgs" class="row"></div></div>
   <div class="box"><b>الألوان</b><div class="row">${[["أسود","#111111"],["أبيض","#ffffff"],["رمادي","#8a8a8a"],["أحمر","#c62828"],["وردي","#e88aa8"],["أزرق","#1e5aa8"],["كحلي","#1b2a4a"],["أخضر","#2e7d4f"],["أصفر","#f2c230"],["برتقالي","#e8742c"],["بني","#7a4a2b"],["بيج","#d9c7a3"]].map(([n,h]) => `<button type="button" class="pick" title="${n}" aria-label="${n}" data-n="${n}" data-h="${h}" style="background:${h}"></button>`).join("")}</div><p>أو أضف لونًا آخر:</p><div class="row"><input type="color" id="hex" value="#111111"><input id="cname" placeholder="اسم اللون" maxlength="20" class="grow"><button type="button" class="btn alt" id="addc">إضافة</button></div><div id="colors" class="row"></div></div>
   <div class="box"><b>المقاسات</b><div class="row">${["S", "M", "L", "XL", "XXL", "38", "39", "40", "41", "42", "43", "44"].map(s => `<button type="button" class="chip" data-size="${s}">${s}</button>`).join("")}</div>
     <div class="row"><input id="sname" placeholder="مقاس آخر" maxlength="15" class="grow"><button type="button" class="btn alt" id="adds">إضافة</button></div><div id="sizes" class="row"></div></div>
@@ -67,12 +54,15 @@ export async function builder(user, id) {
       $("#cname").value = ""; draw();
     }
   };
-  $("#files").onchange = async e => {
-    for (const f of [...e.target.files].slice(0, 5 - images.length)) {
-      try { images.push(await shrink(f)); } catch { toast("تعذر قراءة الصورة، استعمل JPG أو PNG", false); }
-      draw();
-    }
-    e.target.value = "";
+  $("#addi").onclick = () => {
+    const url = $("#iurl").value.trim();
+    if (!url.startsWith("https://")) return toast("ضع رابطًا يبدأ بـ https://", false);
+    if (images.length >= 5) return toast("الحد 5 صور", false);
+    // نتأكد أن الرابط يفتح صورة فعلًا
+    const test = new Image();
+    test.onload = () => { if (!images.includes(url)) images.push(url); $("#iurl").value = ""; draw(); };
+    test.onerror = () => toast("الرابط لا يفتح صورة. استعمل الرابط المباشر للصورة", false);
+    test.src = url;
   };
   const num = v => Number(digits(v).trim() || 0);
   const read = () => {
