@@ -9,3 +9,6 @@
 
 ## AppMint
 يجب أن يفتح التطبيق الرابط https://fares1322.github.io/sellvia-dz/ . إن شغّل الملفات محليًا (file://) فستتعطل الإشعارات وربط تيليغرام وروابط الصفحات.
+
+## App Check (اختياري)
+أنشئ مفتاح reCAPTCHA v3، وسجّله في Firebase > App Check، وضعه في سطر RECAPTCHA_SITE_KEY داخل index.html. فعّل Enforce على Firestore فقط، وبعد متابعة المؤشرات أيامًا.

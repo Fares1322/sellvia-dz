@@ -79,6 +79,6 @@ export async function orders(user, pageId) {
       await setStatus(id, e.target.value);
       F.toast("تم تحديث الحالة");
       F.callWorker("/status", { orderId: id, idToken: await user.getIdToken() }).catch(x => F.toast(x.message, false));
-    } catch (err) { F.toast(err.code === "permission-denied" ? "انشر firestore.rules الخاص بالإصدار 11" : F.errorText(err), false); draw(); }
+    } catch (err) { F.toast(err.code === "permission-denied" ? "انشر ملف firestore.rules الأخير" : F.errorText(err), false); draw(); }
   };
 }

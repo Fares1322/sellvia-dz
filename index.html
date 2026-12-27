@@ -130,7 +130,6 @@ addEventListener("error", function (e) { var i = e.target; if (i.tagName === "IM
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import * as S from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 const { getAuth } = A, { getFirestore } = S;
 window.appReady = true;
 // ضع هنا إعدادات مشروعك من Firebase Console (مفاتيح الويب عامة، والحماية في القواعد)
@@ -151,7 +150,10 @@ const F = { ...A, ...S, ...(() => {
 const fb = initializeApp(firebaseConfig);
 const auth = getAuth(fb), db = getFirestore(fb);
 auth.languageCode = "ar";
-if (RECAPTCHA_SITE_KEY) initializeAppCheck(fb, { provider: new ReCaptchaV3Provider(RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: true });
+// استيراد متأخر حتى لا يتعطل التطبيق إن فشل تحميل App Check
+if (RECAPTCHA_SITE_KEY) import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js")
+  .then(m => m.initializeAppCheck(fb, { provider: new m.ReCaptchaV3Provider(RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: true }))
+  .catch(e => console.warn("app-check", e.message));
 const app = document.getElementById("app");
 // منع حقن HTML: كل نص من المستخدم يمر من هنا
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -832,7 +834,7 @@ async function orders(user, pageId) {
       await setStatus(id, e.target.value);
       F.toast("تم تحديث الحالة");
       F.callWorker("/status", { orderId: id, idToken: await user.getIdToken() }).catch(x => F.toast(x.message, false));
-    } catch (err) { F.toast(err.code === "permission-denied" ? "انشر firestore.rules الخاص بالإصدار 11" : F.errorText(err), false); draw(); }
+    } catch (err) { F.toast(err.code === "permission-denied" ? "انشر ملف firestore.rules الأخير" : F.errorText(err), false); draw(); }
   };
 }
 return {orders};

@@ -1,4 +1,3 @@
-# يبني index.html من ملفات المصدر: python3 build.py
 import re,sys
 rd=lambda f:open(f,encoding='utf-8').read()
 SDK='https://www.gstatic.com/firebasejs/10.12.2/firebase-'
@@ -8,7 +7,7 @@ def body(f):
     s=re.sub(r'^(import|export \* from) .*\n','',rd(f),flags=re.M)
     names=CORE if f=='core.js' else re.findall(r'^export (?:async )?(?:function|const) (\w+)',s,flags=re.M)
     return re.sub(r'^export ','',s,flags=re.M),','.join(names)
-js=f'import {{ initializeApp }} from "{SDK}app.js";\nimport * as A from "{SDK}auth.js";\nimport * as S from "{SDK}firestore.js";\nimport {{ initializeAppCheck, ReCaptchaV3Provider }} from "{SDK}app-check.js";\nconst {{ getAuth }} = A, {{ getFirestore }} = S;\n'
+js=f'import {{ initializeApp }} from "{SDK}app.js";\nimport * as A from "{SDK}auth.js";\nimport * as S from "{SDK}firestore.js";\nconst {{ getAuth }} = A, {{ getFirestore }} = S;\n'
 js+='window.appReady = true;\n'+rd('firebase-config.js').replace('export ','')
 c,n=body('core.js'); js+=f'const F = {{ ...A, ...S, ...(() => {{\n{c}return {{{n}}};\n}})() }};\n'
 for f in MODS:
