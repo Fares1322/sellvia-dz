@@ -12,11 +12,15 @@ export async function settings(user) {
   <dialog><div class="row"><h1 class="grow"></h1><button class="btn alt" id="close" aria-label="إغلاق">✕</button></div><form novalidate></form></dialog>`;
   const dlg = app.querySelector("dialog"), form = dlg.querySelector("form");
   dlg.querySelector("#close").onclick = () => dlg.close();
-  // يحفظ في حساب التاجر ثم ينسخ إلى كل صفحاته
+  // Atomic save: update the merchant and all their pages in one batch.
   const save = async data => {
-    await F.setDoc(F.doc(db, "users", user.uid), data, { merge: true });
     const pages = await F.getDocs(F.query(F.collection(db, "pages"), F.where("ownerUid", "==", user.uid)));
-    for (const p of pages.docs) await F.updateDoc(F.doc(db, "pages", p.id), { ...data, updatedAt: F.serverTimestamp() });
+    // Firestore permits at most 500 writes in one batch.
+    if (pages.size > 499) throw new Error("عدد الصفحات تجاوز الحد المسموح للحفظ الذري. لم تُحفظ أي تغييرات.");
+    const batch = F.writeBatch(db);
+    batch.set(F.doc(db, "users", user.uid), data, { merge: true });
+    for (const p of pages.docs) batch.update(F.doc(db, "pages", p.id), { ...data, updatedAt: F.serverTimestamp() });
+    await batch.commit();
     Object.assign(me, data);
     dlg.close(); toast("تم الحفظ"); settings(user);
   };
