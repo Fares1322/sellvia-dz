@@ -87,7 +87,8 @@ export async function builder(user, id) {
       : !(data.price > 0) ? "اكتب سعرًا صحيحًا" : !(data.quantity >= 0) ? "المخزون غير صحيح"
       : !/^\+?[0-9]{9,15}$/.test(data.contactPhone) ? "رقم الهاتف غير صحيح" : "";
     if (bad) return toast(bad, false);
-    if (publish) data.published = true;
+    // Explicitly persist draft state when editing a published page.
+    data.published = publish;
     try {
       if (id) { data.slug = p.slug; if (data.quantity === p.quantity) delete data.quantity; await F.updateDoc(F.doc(db, "pages", id), data); }
       else {
