@@ -58,7 +58,18 @@ async function notifySeller(orderId) {
 const KEY = "pendingOrder";
 const store = {
   get: () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } },
-  set: v => { try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch {} }
+  // Verify local persistence before telling the customer the order is saved.
+  set: v => {
+    try {
+      if (v) {
+        const raw = JSON.stringify(v);
+        localStorage.setItem(KEY, raw);
+        return localStorage.getItem(KEY) === raw;
+      }
+      localStorage.removeItem(KEY);
+      return localStorage.getItem(KEY) === null;
+    } catch { return false; }
+  }
 };
 let sending = null;
 export function flushPending() {
@@ -103,8 +114,9 @@ export async function publicPage(slug) {
     for (const k in d) d[k] = d[k].trim();
     const quantity = Number(d.quantity), shippingFee = feeFor(p, d.wilaya);
     const orderId = F.doc(F.collection(db, "orders")).id;
-    store.set({ id: orderId, data: { ...d, color: d.color || "", size: d.size || "", quantity, shippingFee,
+    const saved = store.set({ id: orderId, data: { ...d, color: d.color || "", size: d.size || "", quantity, shippingFee,
       total: p.price * quantity + shippingFee, pageId: id, ownerUid: p.ownerUid, status: "new" } });
+    if (!saved) throw new Error("تعذر حفظ الطلب على هذا الهاتف. تحقق من مساحة التخزين أو إعدادات المتصفح ثم أعد المحاولة.");
     const result = await Promise.race([flushPending(), new Promise(r => setTimeout(r, 12000, "offline"))]);
     if (result === "rejected") throw new Error("رُفض الطلب: قد يكون السعر أو المخزون تغيّر. أعد تحميل الصفحة");
     if (result === "sent") trackOrder(p, p.price * quantity + shippingFee);
